@@ -10,5 +10,5 @@ export const POST = route(async (request) => {
   if (!plain(words)) throw new AppError(400, 'There is nothing to read out.');
   if (!VOICED.has(lang)) return { audio: null };
   const feeling = Object.hasOwn(MOODS, input.mood) ? `<${MOODS[input.mood]}>` : '';
-  return { audio: await speak(feeling + words, `${lang}-IN`, { role: input.role === 'pen' ? 'pen' : 'customer' }) };
+  return { audio: await speak(feeling + words, `${lang}-IN`, { role: ['pen', 'agent'].includes(input.role) ? input.role : 'customer' }) };
 });

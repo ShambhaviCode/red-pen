@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { check, toAsk, guessType } from '../public/js/check.js';
+import { PAPER } from './fixtures.js';
+import { cleanBill, parseJson } from '../lib/parse.js';
+
+const kinds = (b) => check(b).flags.map((f) => `${f.ref} ${f.kind} ${f.amount}`);
+
+test('Mumbai: wrong sum, repeat line, service charge', () => {
+  assert.deepEqual(kinds(PAPER.mumbai.bill), ['item:3 maths 20', 'item:6 twice 70', 'charge:0 service 205']);
+  assert.equal(toAsk(check(PAPER.mumbai.bill).flags), 295);
+});
+test('London: optional service and a total that is too high', () => {
+  assert.deepEqual(kinds(PAPER.london.bill), ['charge:0 service 7.13', 'total maths 2']);
+});
+test('New York: wrong sum, and a tip that is a heads-up only', () => {
+  assert.deepEqual(kinds(PAPER.newyork.bill), ['item:3 maths 4', 'charge:1 tip 0']);
+});
+test('a correct bill raises nothing, with tax on top or already inside', () => {
+  const items = [{ name: 'Soup', qty: 2, rate: 5, amount: 10 }];
+  assert.deepEqual(kinds({ items, charges: [{ name: 'VAT', percent: 20, amount: 2 }], subtotal: 10, total: 12 }), []);
+  assert.deepEqual(kinds({ items, charges: [{ name: 'VAT', percent: 20, amount: 1.67 }], subtotal: null, total: 10 }), []);
+  assert.deepEqual(kinds({ items, charges: [{ name: 'Discount', percent: 10, amount: -1 }], subtotal: 10, total: 9 }), []);
+});
+test('price above MRP, wrong tax percentage, unknown fee', () => {
+  assert.deepEqual(kinds({ items: [{ name: 'Water', qty: 2, rate: 30, mrp: 20, amount: 60 }], charges: [], subtotal: 60, total: 60 }), ['item:0 mrp 20']);
+  assert.deepEqual(kinds({ items: [{ name: 'Tea', qty: 1, rate: 100, amount: 100 }], charges: [{ name: 'GST', percent: 5, amount: 18 }], subtotal: 100, total: 118 }), ['charge:0 maths 13']);
+  assert.deepEqual(kinds({ items: [{ name: 'Tea', qty: 1, rate: 100, amount: 100 }], charges: [{ name: 'Ambience fee', percent: null, amount: 40 }], subtotal: 100, total: 140 }), ['charge:0 other 40']);
+});
+test('charge names in several languages', () => {
+  assert.deepEqual(['Propina', 'Taxa de serviço', 'Coperto', 'IVA 16%', 'CGST', 'S.C.', 'Carry bag'].map(guessType), ['service', 'service', 'cover', 'tax', 'tax', 'service', 'bag']);
+  assert.deepEqual(['Service fee', 'Delivery partner tip', 'Donation', 'Travel insurance', 'Convenience fee'].map((n) => guessType(n, true)), ['platform', 'service', 'addon', 'addon', 'platform']);
+});
+test('messy model output is cleaned', () => {
+  const b = cleanBill(parseJson('```json\n{"shop":" A  B ","currency":"INR","items":[{"name":"Tea","amount":"1,250.50"},{"name":"","amount":3},{"name":"X"}],"total":"₹ 1,250.50"}\n```'));
+  assert.equal(b.shop, 'A B');
+  assert.deepEqual(b.items, [{ name: 'Tea', qty: null, rate: null, mrp: null, amount: 1250.5 }]);
+  assert.equal(b.total, 1250.5);
+  assert.equal(parseJson('sorry'), null);
+});
+test('online: slipped-in extras and checkout fees, by country', async () => {
+  const { SAMPLES } = await import('../public/js/samples.js');
+  const { taxOnTop } = await import('../public/js/check.js');
+  assert.deepEqual(kinds(SAMPLES.mumbai.bill), ['item:2 maths 20', 'charge:2 platform 14.9', 'charge:3 addon 99']);
+  assert.deepEqual(kinds(SAMPLES.berlin.bill), ['item:5 twice 5.9', 'charge:1 fee 0', 'charge:2 addon 1.99']);
+  assert.match(check(SAMPLES.berlin.bill).flags[2].url, /europa\.eu/);
+  assert.deepEqual(kinds(SAMPLES.london.bill), ['charge:0 platform 9.9', 'charge:1 platform 2.95', 'charge:2 addon 7.98', 'total maths 3']);
+  assert.deepEqual(kinds(SAMPLES.newyork.bill), ['item:1 maths 18', 'charge:0 platform 105']);
+  assert.equal(taxOnTop(check(SAMPLES.mumbai.bill).flags), 1);       // GST was on the food only
+  assert.equal(taxOnTop(check(SAMPLES.newyork.bill).flags), 18.14);  // tax was on the fee too
+  assert.deepEqual(kinds({ ...SAMPLES.newyork.bill, kind: 'shopping' }), ['item:1 maths 18', 'charge:0 fee 0']); // the US rule covers tickets and stays only
+  assert.deepEqual(check({ ...SAMPLES.london.bill, country: 'DE' }).flags.map((f) => [f.kind, Boolean(f.url)]), [['fee', false], ['fee', false], ['addon', true], ['maths', false]]);
+});
+test('anything marked fine drops out of the total', () => {
+  const { flags } = check(PAPER.mumbai.bill);
+  flags[1].fine = true;
+  assert.equal(toAsk(flags), 225);
+});

@@ -1,0 +1,17 @@
+{
+  "name": "red-pen",
+  "version": "1.0.0",
+  "description": "Drop in any bill or online order. Red Pen checks the sums, circles what looks wrong and writes the message to send.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "dev": "node local.js",
+    "start": "node local.js",
+    "test": "node --test test/*.test.js",
+    "bake": "node scripts/bake.js",
+    "voices": "node scripts/voice-test.js",
+    "pen": "npx -y -p esbuild -p three@0.188 esbuild src/pen3d.js --bundle --minify --format=esm --outfile=public/js/pen3d.js",
+    "grain": "npx -y -p esbuild -p @paper-design/shaders@0.0.84 esbuild src/grain.js --bundle --minify --format=esm --outfile=public/js/grain.js"
+  }
+}

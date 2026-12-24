@@ -33,7 +33,6 @@ const RULES = {
 };
 
 const EU = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' ');
-export const COUNTRIES = ['IN', 'GB', 'US', 'MX', 'BR', ...EU];
 function ruleFor(bill, type) {
   if (type === 'service' && bill.online) return null; // those rules are about tables, not apps
   const rule = RULES[bill.country]?.[type] || (EU.includes(bill.country) ? RULES.EU[type] : null);

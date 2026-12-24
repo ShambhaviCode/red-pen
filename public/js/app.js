@@ -1,83 +1,34 @@
-import { check, toAsk, taxOnTop, COUNTRIES } from './check.js';
+import { check, toAsk, taxOnTop } from './check.js';
 import { split, corrected } from './split.js';
 import { drawCard, confetti } from './card.js';
 import { SAMPLES } from './samples.js';
 import { mark, clear, stop } from './pen.js';
 import { terrazzo } from './terrazzo.js';
 import { record, micProblem, say, hush } from './voice.js';
+import { $, h, env, api, toast, reveal, still, wait, money as inCurrency, MIC, BARS } from './kit.js';
+import { ALL_COUNTRIES, countryName, ownName, isRtl, INDIAN } from './world.js';
+import { firstPlace, worldPicker } from './worldpick.js';
+import { setLanguage } from './i18n.js';
+import { limitLine, watchLimit, budgetBox, lateRefunds, calendar, exportBills, bankBox, payBox, payTo, payWords, showQr, voiceNote } from './extras.js';
+import { limits } from './money.js';
+import { setupTalk, openTalk, talkLanguageChanged } from './talk.js';
 import * as spike from './spike.js';
 
-const $ = (id) => document.getElementById(id);
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-const wait = (ms) => new Promise((r) => setTimeout(r, still.matches ? 0 : ms));
-
-function h(tag, props = {}, ...kids) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v === null || v === undefined || v === false) continue;
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (k === 'class') el.className = v;
-    else if (k === 'html') el.innerHTML = v; // fixed markup only, never text from a bill
-    else el.setAttribute(k, v === true ? '' : v);
-  }
-  el.append(...kids.filter((k) => k !== null && k !== undefined && k !== false));
-  return el;
-}
-
-// ---- Languages ------------------------------------------------------------------------------
-const LANGS = { en: 'English', hi: 'हिन्दी', bn: 'বাংলা', ta: 'தமிழ்', te: 'తెలుగు', mr: 'मराठी', gu: 'ગુજરાતી', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ', od: 'ଓଡ଼ିଆ', ur: 'اردو', es: 'Español', pt: 'Português', fr: 'Français', de: 'Deutsch', it: 'Italiano', nl: 'Nederlands', tr: 'Türkçe', ar: 'العربية', id: 'Bahasa Indonesia', vi: 'Tiếng Việt', th: 'ไทย', ja: '日本語', ko: '한국어', zh: '中文' };
-const RTL = new Set(['ar', 'ur']);
-const dir = (l) => (RTL.has(l) ? 'rtl' : 'ltr');
-const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage is off */ } } };
-let lang = store.get('redpen.lang') || navigator.language?.slice(0, 2);
-if (!(lang in LANGS)) lang = 'en';
-$('lang').append(...Object.entries(LANGS).map(([v, name]) => h('option', { value: v }, name)));
-$('lang').value = lang;
-
-// ---- Server ---------------------------------------------------------------------------------
-let live = false, moods = false;
-const ready = fetch('api/health').then((r) => r.json()).then((d) => { live = Boolean(d.ready); moods = Boolean(d.moods); }).catch(() => {});
-
-async function api(path, payload) {
-  let res;
-  try {
-    res = await fetch(`api/${path}`, payload instanceof FormData ? { method: 'POST', body: payload } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  } catch { throw new Error('No connection. Check your internet, then try again.'); }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'The server did not answer. Try again.');
-  return data;
-}
-
-let toastTimer;
-function toast(message, problem = false) {
-  const t = $('toast');
-  t.textContent = message;
-  // Inside an open dialog the page behind can't be seen, so the message goes on top of it.
-  (document.querySelector('dialog[open]') || document.body).append(t);
-  t.classList.add('on');
-  if (problem) t.animate([{ marginLeft: '0' }, { marginLeft: '-18px' }, { marginLeft: '16px' }, { marginLeft: '-10px' }, { marginLeft: '0' }], { duration: still.matches ? 0 : 320, delay: 160 });
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('on'), 5200);
-}
-
-// Words settle in one after another, like ink drying.
-function reveal(el, text) {
-  if (still.matches) return void (el.textContent = text);
-  el.replaceChildren(...text.split(/(\s+)/).map((w, i) => (w.trim() ? h('span', { class: 'word', style: `--i:${Math.min(i / 2, 44)}` }, w) : w)));
-}
+const dir = (l) => (isRtl(l) ? 'rtl' : 'ltr');
+firstPlace();
+let lang = env.lang, live = false, moods = false;
+const CLONED = ['en', 'as', 'bn', 'gu', 'hi', 'kn', 'ml', 'mr', 'od', 'pa', 'ta', 'te'];
+const ready = fetch('api/health').then((r) => r.json()).then((d) => { env.live = live = Boolean(d.ready); env.moods = moods = Boolean(d.moods); }).catch(() => {});
 
 // ---- State ----------------------------------------------------------------------------------
 let job = 0;          // goes up whenever a new bill starts, so late answers are dropped
 let now = null;       // { id, bill, sample, photo, flags, extraTax, words: {}, says: {} }
 let stopMic = null;
 let pen3d = null;
-const region = new Intl.DisplayNames('en', { type: 'region' });
 const grainEl = h('div', { class: 'grain', 'aria-hidden': 'true' });
 let grained = false;
 
-const money = (n, cur = now.bill.currency) => {
-  try { return new Intl.NumberFormat(cur === 'INR' ? 'en-IN' : 'en', { style: 'currency', currency: cur, currencyDisplay: 'narrowSymbol' }).format(n); } catch { return `${cur} ${n.toFixed(2)}`; }
-};
+const money = (n, cur = now.bill.currency) => inCurrency(n, cur);
 
 // Whole amounts read better without the zeros: ₹295, but £9.13.
 const tidy = (n) => (Number.isInteger(n) ? money(n).replace(/[.,]00(?=\D*$)/, '') : money(n));
@@ -110,8 +61,9 @@ function drawBill() {
   const row = (ref, name, detail, amount, cls = '') => h('button', { class: `line ${cls}`, 'data-ref': ref, onclick: () => editLine(ref) },
     h('span', { class: 'n' }, name), h('span', { class: 'a' }, money(amount)), detail && h('small', {}, detail));
   const country = h('select', { class: 'country', 'aria-label': 'Country, for local rules', onchange: (e) => { bill.country = e.target.value; recheck(); } },
-    h('option', { value: '' }, 'Another country'), ...COUNTRIES.map((c) => h('option', { value: c }, region.of(c))));
-  country.value = COUNTRIES.includes(bill.country) ? bill.country : '';
+    ...ALL_COUNTRIES.map((c) => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => h('option', { value: c }, n)));
+  if (!ALL_COUNTRIES.includes(bill.country)) bill.country = env.country;
+  country.value = bill.country;
   $('paper').replaceChildren(
     grainEl,
     h('header', {}, h('h2', {}, bill.shop), bill.date && h('span', { class: 'meta' }, bill.date), country),
@@ -203,12 +155,14 @@ async function result(mine) {
       h('div', { class: 'stamp' }, 'All good'),
       h('h2', {}, 'The sums are right.'),
       h('p', { class: 'extra' }, 'Nothing here looks out of place. I can’t see the price you were first shown, so check it matches.'),
-      verdict('clean'), askBox(), doneBox(), smallPrint());
+      ...[limitLine(now.id, now.bill)].filter(Boolean), verdict('clean'), askBox(), bankBox(now.bill), doneBox(), smallPrint());
     return;
   }
-  const ui = now.ui = { sum: h('div', { class: 'sum' }), head: h('h2'), extra: h('p', { class: 'extra' }), list: h('ol', { class: 'flags' }), say: h('section', { class: 'say' }), done: h('div') };
+  const ui = now.ui = { sum: h('div', { class: 'sum' }), head: h('h2'), extra: h('p', { class: 'extra' }), limit: h('div'), list: h('ol', { class: 'flags' }), say: h('section', { class: 'say' }), done: h('div') };
   ui.verdict = verdict('found');
-  $('side').replaceChildren(ui.sum, ui.head, ui.extra, ui.verdict, ui.list, ui.say, askBox(), ui.done, smallPrint());
+  $('side').replaceChildren(ui.sum, ui.head, ui.extra, ui.limit, ui.verdict, ui.list, ui.say, askBox(), bankBox(now.bill), ui.done, smallPrint());
+  const line = limitLine(now.id, now.bill);
+  if (line) ui.limit.append(line);
   drawFlags(ui.list);
   totals();
   fillSay(ui.say, mine);
@@ -280,7 +234,6 @@ async function drawFlags(list) {
   } catch (err) { if (mine === job) toast(err.message, true); }
 }
 
-const BARS = '<span class="bars"><i></i><i></i><i></i></span>';
 // Sample voices recorded ahead of time, if there are any.
 let recorded = {};
 fetch('audio/index.json').then((r) => r.json()).then((d) => { recorded = d; }).catch(() => {});
@@ -316,7 +269,7 @@ async function talk(button, text, code, clip) {
   const ok = await say(text, code, mp3);
   if (talking === button) talking = null;
   button.classList.remove('talking');
-  if (!ok) toast(`This device has no ${LANGS[code]} voice. The words are on screen to show or copy.`);
+  if (!ok) toast(`This device has no ${ownName(code)} voice. The words are on screen to show or copy.`);
 }
 
 /** The pen gives its opinion. moment is found, clean or refunded. */
@@ -372,14 +325,15 @@ async function fillSay(box, mine = job) {
     const quote = h('blockquote', { lang: code, dir: dir(code) });
     reveal(quote, words);
     const buttons = [h('button', { class: 'plate', onclick: () => copy(words) }, 'Copy'), h('button', { class: 'plate', onclick: () => share(words) }, 'Send it')];
-    box.replaceChildren(title, quote, h('div', { class: 'row-buttons' }, ...(online ? [...buttons, play] : [play, ...buttons])), ...(how ? [how] : []));
+    box.replaceChildren(title, quote, h('div', { class: 'row-buttons' }, ...(online ? [...buttons, play] : [play, ...buttons])), ...(how ? [how] : []),
+      h('div', { class: 'row-buttons more' }, h('button', { class: 'plate white', onclick: () => openTalk('practice') }, 'Practise first'), CLONED.includes(code) ? h('button', { class: 'plate white', onclick: () => voiceNote(words, code) }, 'Voice note, my voice') : null));
   };
   if (now.says[l]) return show(now.says[l], l);
   const prepared = now.sample && !now.changed && !now.flags.some((f) => f.fine) && SAMPLES[now.sample].say;
   if (!live || prepared?.[l]) {
     const code = prepared?.[l] ? l : 'en';
     show({ say: prepared?.[code] || plainAsk(open) }, code);
-    if (code !== l) toast(prepared ? `${LANGS[l]} needs the live app with a Sarvam key. The demo has English, हिन्दी, Español and Français.` : 'In the demo, a changed message is in English only.');
+    if (code !== l) toast(prepared ? `${ownName(l)} needs the live app with a Sarvam key. The demo has English, हिन्दी, Español and Français.` : 'In the demo, a changed message is in English only.');
     return;
   }
   box.replaceChildren(title, h('blockquote', {}, 'Finding the right words'));
@@ -418,7 +372,6 @@ async function share(words) {
 }
 
 // ---- Questions ------------------------------------------------------------------------------
-const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg>';
 const FAQ = {
   'What if they say no?': () => 'Stay calm and ask for the manager. Ask them to note on the bill that you disagree, keep a photo of it, and pay the part you agree with if they allow that. Then you can complain to your local consumer body with proof.',
   'How is this total made up?': () => {
@@ -483,8 +436,16 @@ function doneBox() {
   const again = h('button', { class: 'quiet', onclick: goHome }, 'Check another bill');
   return h('section', { class: 'done-box' }, h('h3', {}, total > 0 ? (online ? 'Did they refund it?' : 'Did they fix it?') : 'Paying with friends?'),
     h('div', { class: 'row-buttons' }, ...(total > 0
-      ? [h('button', { class: 'plate', onclick: () => settle(total) }, online ? 'Yes, refunded' : 'Yes, they fixed it'), h('button', { class: 'plate white', onclick: () => settle(0) }, 'Not this time')]
+      ? [h('button', { class: 'plate', onclick: () => settle(total) }, online ? 'Yes, refunded' : 'Yes, they fixed it'), h('button', { class: 'plate white', onclick: () => asked(total) }, 'I’ve asked, remind me'), h('button', { class: 'plate white', onclick: () => settle(0) }, 'Not this time')]
       : [h('button', { class: 'plate', onclick: () => settle(0) }, 'Split it')]), again));
+}
+
+const REMIND_DAYS = 5;
+function asked(amount) {
+  spike.put({ id: now.id, at: Date.now(), bill: now.bill, sample: now.sample, changed: now.changed, saved: 0, asked: { amount: Math.round(amount * 100) / 100, at: Date.now(), due: Date.now() + REMIND_DAYS * 864e5 } });
+  count();
+  openSpike(now.id);
+  watchLimit(now.bill.currency);
 }
 
 function settle(saved) {
@@ -497,6 +458,7 @@ function settle(saved) {
   const party = now.party ||= { people: ['You'], byItem: false, eaters: bill.items.map(() => []), named: false };
   spike.put({ id: now.id, at: Date.now(), bill, sample: now.sample, changed: now.changed, saved });
   count();
+  watchLimit(bill.currency);
   $('paper').querySelectorAll('.line').forEach((l) => l.classList.toggle('struck', saved > 0 && open.some((f) => f.ref === l.dataset.ref)));
 
   const canvas = h('canvas', { role: 'img' }), peopleBox = h('div', { class: 'people' }), modeBox = h('div'), sharesBox = h('div');
@@ -559,7 +521,9 @@ function settle(saved) {
       party.byItem ? h('p', { class: 'fine', style: 'margin:0 0 14px' }, 'Nobody picked means everybody shares it. Fees and tax follow what each person had.') : null].filter(Boolean)));
     const each = shares();
     sharesBox.replaceChildren(h('ul', { class: 'shares' }, ...party.people.map((p, i) => h('li', {}, h('b', {}, p), h('span', { class: 'num' }, money(each[i])),
-      i ? h('button', { class: 'plate small', 'aria-label': `Send ${p} their share`, onclick: () => share(`Hi ${p}, your share of ${bill.shop} is ${money(each[i])}.${saved > 0 ? ` That’s after getting ${money(saved)} back.` : ''}`) }, 'Send') : null))));
+      i ? h('button', { class: 'plate small', 'aria-label': `Send ${p} their share`, onclick: () => share(`Hi ${p}, your share of ${bill.shop} is ${money(each[i])}.${saved > 0 ? ` That’s after getting ${money(saved)} back.` : ''}${payWords(bill.currency, each[i])}`) }, 'Send') : null,
+      i && payTo(bill.currency).ready && each[i] > 0 ? h('button', { class: 'plate small', 'aria-label': `QR code for ${p}`, onclick: () => showQr(p, each[i], bill.currency, bill.shop) }, 'QR') : null))),
+      many ? payBox(bill.currency, paintSplit) : '');
     paintCard();
   };
 
@@ -586,11 +550,15 @@ function openSpike(fresh) {
   $('spikeBody').replaceChildren(
     h('h2', {}, 'My spike'),
     h('p', { class: 'saved' }, saved.length ? `You got back ${new Intl.ListFormat('en').format(saved.map(([c, n]) => money(n, c)))}.` : list.length ? 'Nothing back yet. Refunds will add up here.' : 'No bills yet. Check one and it lands here.'),
+    budgetBox(() => openSpike()),
     h('div', { class: 'stack' }, ...list.map((b, i) => h('div', { class: `slip${b.id === fresh ? ' new' : ''}`, style: `--r:${[-2, 1.4, -0.8, 2.1, -1.5][i % 5]}deg` },
       h('b', {}, b.bill.shop), h('span', {}, money(b.bill.total ?? 0, b.bill.currency)),
       h('div', {}, h('button', { 'aria-label': `Open ${b.bill.shop}`, onclick: () => { $('spike').close(); start({ ...b, bill: structuredClone(b.bill) }); } }, 'Open'),
-        h('span', {}, b.saved > 0 ? `${money(b.saved, b.bill.currency)} back` : ''),
-        h('button', { 'aria-label': `Remove ${b.bill.shop}`, onclick: () => { spike.pull(b.id); count(); openSpike(); } }, 'Remove'))))));
+        h('span', {}, b.saved > 0 ? `${money(b.saved, b.bill.currency)} back` : b.asked ? `Waiting for ${money(b.asked.amount, b.bill.currency)}` : ''),
+        b.asked && !b.saved ? h('button', { onclick: () => { spike.put({ ...b, saved: b.asked.amount, asked: null }); openSpike(); } }, 'It arrived') : null,
+        b.asked && !b.saved ? h('button', { onclick: () => calendar(b) }, 'Calendar') : null,
+        h('button', { 'aria-label': `Remove ${b.bill.shop}`, onclick: () => { spike.pull(b.id); count(); openSpike(); } }, 'Remove'))))),
+    list.length ? h('button', { class: 'quiet', onclick: exportBills }, 'Download as a spreadsheet') : '');
   if (!$('spike').open) $('spike').showModal();
 }
 
@@ -643,7 +611,7 @@ async function readBill(source) {
   view('counter');
   try {
     // PDFs go to Document AI for their text. If that fails, the picture of the page is read instead.
-    if (isPdf && file.size < 3.9e6) words = await fetch(`api/pdf?language=${lang}`, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: file }).then((r) => (r.ok ? r.json() : null)).then((d) => d?.text || null).catch(() => null);
+    if (isPdf && file.size < 3.9e6) words = await fetch(`api/pdf?language=${INDIAN.includes(lang) ? lang : 'en'}`, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: file }).then((r) => (r.ok ? r.json() : null)).then((d) => d?.text || null).catch(() => null);
     const { bill } = await api('read', words ? { text: words } : { image: photo });
     if (mine === job) start({ id: `b${Date.now()}`, bill, photo });
   } catch (err) {
@@ -711,12 +679,17 @@ $('sayBill').onclick = async () => {
 $('openSpike').onclick = () => openSpike();
 $('photoClip').onclick = () => $('photoView').showModal();
 document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => start({ id: `sample-${b.dataset.sample}`, sample: b.dataset.sample, bill: structuredClone(SAMPLES[b.dataset.sample].bill) })));
-$('lang').onchange = (e) => {
-  lang = e.target.value;
-  store.set('redpen.lang', lang);
+worldPicker((what) => {
+  if (what === 'country') { if ($('spike').open) openSpike(); return; }
+  lang = env.lang;
   hush();
+  setLanguage(lang);
+  talkLanguageChanged();
   if (now?.ui && $('side').contains(now.ui.list)) { drawFlags(now.ui.list); fillSay(now.ui.say); }
-};
+  if (!live && lang !== 'en') toast('Switching the whole page needs the live app with a Sarvam key. The demo has messages in हिन्दी, Español and Français.');
+});
+setupTalk({ hush, voice, talk, limits, current: () => (document.body.dataset.view === 'counter' && now?.flags ? now : null) });
+ready.then(() => { if (lang !== 'en') setLanguage(lang); lateRefunds(); });
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dropping'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });

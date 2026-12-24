@@ -1,7 +1,7 @@
 // Records one short question. Sarvam's REST speech endpoint takes clips under 30 seconds.
 export const MAX_SECONDS = 25;
 
-export async function record({ onLevel, onLimit }) {
+export async function record({ onLevel, onLimit, seconds = MAX_SECONDS }) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
   const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t));
   const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
@@ -17,7 +17,7 @@ export async function record({ onLevel, onLimit }) {
     peak = Math.max(peak, rms);
     onLevel(Math.min(1, rms * 7));
   }, 60);
-  const cap = setTimeout(onLimit, MAX_SECONDS * 1000);
+  const cap = setTimeout(onLimit, seconds * 1000);
   rec.start();
   return () => new Promise((resolve, reject) => {
     clearInterval(watch);
@@ -30,6 +30,38 @@ export async function record({ onLevel, onLimit }) {
     };
     rec.stop();
   });
+}
+
+/** The browser's own dictation, for languages without a Sarvam speech model. */
+export function listenHere(lang) {
+  const Heard = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
+  if (!Heard) return Promise.reject(new Error('This browser can’t listen in that language. Type it instead.'));
+  return new Promise((resolve, reject) => {
+    const r = new Heard();
+    let text = '';
+    r.lang = lang;
+    r.onresult = (e) => { text = e.results[0][0].transcript; };
+    r.onerror = (e) => reject(new Error(e.error === 'not-allowed' ? 'The microphone is blocked. Allow it in the address bar, or type instead.' : 'Nothing was heard. Try again, or type it.'));
+    r.onend = () => (text ? resolve(text) : reject(new Error('Nothing was heard. Try again, or type it.')));
+    r.start();
+  });
+}
+
+/** Any recording to 24 kHz mono WAV, at most 14.5 seconds, which is what voice cloning accepts. */
+export async function toWav(blob) {
+  const ctx = new AudioContext(), rate = 24000;
+  const heard = await ctx.decodeAudioData(await blob.arrayBuffer());
+  ctx.close();
+  const length = Math.min(Math.ceil(heard.duration * rate), 14.5 * rate), off = new OfflineAudioContext(1, length, rate), src = off.createBufferSource();
+  src.buffer = heard;
+  src.connect(off.destination);
+  src.start();
+  const wave = (await off.startRendering()).getChannelData(0), out = new DataView(new ArrayBuffer(44 + wave.length * 2));
+  const word = (at, s) => [...s].forEach((c, i) => out.setUint8(at + i, c.charCodeAt(0)));
+  word(0, 'RIFF'); out.setUint32(4, 36 + wave.length * 2, true); word(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); word(36, 'data'); out.setUint32(40, wave.length * 2, true);
+  wave.forEach((v, i) => out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+  return new Blob([out], { type: 'audio/wav' });
 }
 
 export const micProblem = (err) =>

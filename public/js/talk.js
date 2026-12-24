@@ -1,0 +1,162 @@
+// The chat drawer: ask the pen about your spending, or practise a refund against a support agent.
+import { $, h, env, api, toast, money, MIC, BARS, still } from './kit.js';
+import { record, micProblem, listenHere } from './voice.js';
+import { summary } from './money.js';
+import { INDIAN, isRtl } from './world.js';
+import { t } from './i18n.js';
+import { confetti } from './card.js';
+import { SAMPLES } from './samples.js';
+import { check, toAsk, taxOnTop } from './check.js';
+import * as spike from './spike.js';
+
+let mode = 'pen', level = 'busy', turns = [], busy = false, won = false, stopMic = null, session = 0;
+const LEVELS = { easy: 'Friendly', busy: 'In a rush', stubborn: 'Stubborn' };
+let hooks;
+
+/** The bill being argued about: the open one, or a sample. */
+function dispute() {
+  const open = hooks.current();
+  if (open && toAsk(open.flags) > 0) return open;
+  const bill = SAMPLES.mumbai.bill, { flags } = check(bill, (n) => money(n, bill.currency));
+  return { bill, flags, sampled: true };
+}
+const amount = (d) => Math.round((toAsk(d.flags) + taxOnTop(d.flags)) * 100) / 100;
+
+function notes() {
+  if (mode === 'practice') { const d = dispute(); return `Order from ${d.bill.shop}. Total in dispute: ${money(amount(d), d.bill.currency)}.\n${d.flags.filter((f) => f.amount > 0 && !f.fine).map((f) => `- ${f.ask}`).join('\n')}`; }
+  const open = hooks.current();
+  return JSON.stringify({ all_bills_by_currency: summary(spike.all()), monthly_limits: hooks.limits(), bill_open_now: open ? { shop: open.bill.shop, currency: open.bill.currency, items: open.bill.items, charges: open.bill.charges, total: open.bill.total, problems: open.flags.map((f) => ({ what: f.title, why: f.why, amount: f.amount, rule: f.rule })) } : null });
+}
+
+// Without a key the demo still answers, from fixed rules and in English.
+function scripted(said) {
+  if (mode === 'practice') {
+    const d = dispute(), sum = money(amount(d), d.bill.currency), mine = turns.filter((x) => x.who === 'you').map((x) => x.text).join(' ');
+    const number = /\d/.test(mine), reason = /because|twice|wrong|didn.t|did not|never|choose|chose|pick|add|extra|should|instead|only/i.test(mine), tries = turns.filter((x) => x.who === 'you').length;
+    if (!number) return { reply: 'I’m sorry to hear that. Which charge do you mean, and how much was it?', tip: 'Start with the amount. Numbers are hard to brush off.' };
+    if (!reason) return { reply: 'I can see that charge on your order. What’s wrong with it?', tip: 'Now say why, in one sentence.' };
+    if (level === 'stubborn' && tries < 4) return { reply: tries < 3 ? 'That is a standard charge on our orders. Could I offer you a coupon instead?' : 'I understand, but I would need a good reason to change it.', tip: 'Stay calm. Say no to the coupon and repeat the amount.' };
+    return { reply: `You’re right, I can see it. I’m sending ${sum} back to your original payment method.`, refund: true, tip: 'Clear amount, clear reason, calm tone. That works on real calls too.' };
+  }
+  const s = summary(spike.all()), all = Object.entries(s);
+  if (!all.length) return { reply: 'Your spike is empty, so I have nothing to gossip about yet. Check a bill first, then ask me again.' };
+  const say = (f) => all.map(([c, x]) => f(x, c)).filter(Boolean).join(' ');
+  if (/back|refund|sav/i.test(said)) return { reply: say((x, c) => `You got ${money(x.got_back, c)} back${x.waiting_for ? `, and you’re waiting for ${money(x.waiting_for, c)}` : ''}.`) };
+  if (/fee|charge|deliver/i.test(said)) return { reply: say((x, c) => { const top = Object.entries(x.fees).sort((a, b) => b[1] - a[1])[0]; return top && `Extras cost you ${money(x.fees_total, c)}. The biggest was ${top[0]}, ${money(top[1], c)}.`; }) || 'No extra fees so far.' };
+  if (/spen|month|limit|total|paid/i.test(said)) return { reply: say((x, c) => `You’ve paid ${money(x.paid_this_month, c)} this month across ${x.bills} ${x.bills === 1 ? 'bill' : 'bills'}.`) };
+  return { reply: 'In the demo I can talk about your spending, your refunds and your fees. Ask me about one of those.' };
+}
+
+function bubble(turn) {
+  const mine = turn.who === 'you', code = turn.lang || env.lang;
+  const el = h('div', { class: `bubble ${mine ? 'mine' : mode === 'pen' ? 'pen-says' : 'agent'}`, lang: code, dir: isRtl(code) ? 'rtl' : 'ltr' }, h('p', {}, turn.text));
+  if (!mine) {
+    const play = h('button', { class: 'hear', 'aria-label': 'Hear it' }, h('span', { html: BARS, 'aria-hidden': 'true' }));
+    play.onclick = () => hooks.talk(play, turn.text, code, () => hooks.voice(turn.script || turn.text, code, { role: mode === 'pen' ? 'pen' : 'agent' }));
+    el.append(play);
+    turn.play = play;
+  }
+  if (turn.tip) el.append(h('p', { class: 'tip' }, turn.tip));
+  return el;
+}
+
+function add(turn) {
+  turns.push(turn);
+  const el = bubble(turn), log = $('chatLog');
+  log.append(el);
+  log.scrollTo({ top: log.scrollHeight, behavior: still.matches ? 'auto' : 'smooth' });
+  return el;
+}
+
+async function send(text, spoken = false) {
+  text = text.trim();
+  if (!text || busy) return;
+  const mine = session;
+  busy = true;
+  $('chatChips').hidden = true;
+  add({ who: 'you', text });
+  const dots = h('div', { class: 'bubble thinking' }, h('span', { html: BARS }));
+  $('chatLog').append(dots);
+  $('chatLog').scrollTo({ top: 1e6 });
+  let d;
+  try {
+    d = env.live ? await api('chat', { mode, level, language: env.lang, notes: notes(), turns: turns.map(({ who, text: w }) => ({ who, text: w })) }) : scripted(text);
+    if (!env.live && !still.matches) await new Promise((r) => setTimeout(r, 500));
+  } catch (err) { if (mine === session) toast(err.message, true); }
+  dots.remove();
+  busy = false;
+  if (!d || mine !== session) return;
+  const turn = { who: 'them', text: d.reply, script: d.script, tip: d.tip, lang: env.live ? env.lang : 'en' }, el = add(turn);
+  if (spoken) turn.play.click();
+  if (d.refund && !won) {
+    won = true;
+    el.classList.add('won');
+    const again = h('button', { class: 'plate small' }, 'Try a tougher agent');
+    again.onclick = () => { level = level === 'easy' ? 'busy' : 'stubborn'; begin(); };
+    $('chatLog').append(h('div', { class: 'win' }, h('div', { class: 'stamp' }, 'You won it'), again));
+    $('chatLog').scrollTo({ top: 1e6 });
+    confetti(el);
+  }
+}
+
+async function begin() {
+  const mine = ++session;
+  stopMic?.().catch(() => {});
+  stopMic = null;
+  turns = []; won = false; busy = false;
+  const practice = mode === 'practice';
+  $('chatLog').replaceChildren();
+  $('chatModes').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  $('chatLevels').hidden = !practice;
+  $('chatLevels').replaceChildren(h('span', {}, 'The agent is'), ...Object.entries(LEVELS).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(k === level), onclick: () => { level = k; begin(); } }, n)));
+  const d = practice ? dispute() : null;
+  $('chatWhat').textContent = practice ? `Practice only, nobody real is listening. You’re asking for ${money(amount(d), d.bill.currency)} back.` : 'Ask about your spending, fees, refunds or the bill you have open.';
+  const chips = practice
+    ? d.flags.filter((f) => f.amount > 0 && !f.fine).slice(0, 3).map((f) => f.ask)
+    : ['How much did I get back?', 'What do fees cost me?', 'How much have I paid this month?'];
+  $('chatChips').hidden = false;
+  $('chatChips').replaceChildren(...await Promise.all(chips.map(async (c) => { const words = await t(c); return h('button', { type: 'button', 'data-raw': true, onclick: () => send(words) }, words); })));
+  const hello = await t(practice ? 'Hello, you’ve reached support. This is Asha. How can I help?' : 'Go on, ask me anything about your bills. I’ve seen things.');
+  if (mine === session) add({ who: 'them', text: hello, lang: env.live ? env.lang : 'en' });
+}
+
+async function mic() {
+  const button = $('chatMic');
+  const off = () => { button.setAttribute('aria-pressed', 'false'); button.style.setProperty('--loud', 0); };
+  if (stopMic) {
+    const end = stopMic;
+    stopMic = null;
+    off();
+    try { const { text } = await api('hear', await end()); send(text, true); } catch (err) { toast(micProblem(err), true); }
+    return;
+  }
+  hooks.hush();
+  try {
+    if (env.live && (env.lang === 'en' || INDIAN.includes(env.lang))) {
+      stopMic = await record({ onLevel: (v) => button.style.setProperty('--loud', v), onLimit: mic });
+      button.setAttribute('aria-pressed', 'true');
+    } else {
+      // Languages Saaras doesn't cover use the browser's own dictation, where it has one.
+      button.setAttribute('aria-pressed', 'true');
+      send(await listenHere(env.lang), true);
+      off();
+    }
+  } catch (err) { off(); toast(micProblem(err), true); }
+}
+
+export function setupTalk(given) {
+  hooks = given;
+  $('chatModes').querySelectorAll('button').forEach((b) => { b.onclick = () => { mode = b.dataset.mode; begin(); }; });
+  $('chatForm').onsubmit = (e) => { e.preventDefault(); const f = $('chatInput'); send(f.value); f.value = ''; };
+  $('chatMic').innerHTML = MIC;
+  $('chatMic').onclick = mic;
+  $('askPen').onclick = () => openTalk('pen');
+  $('talk').addEventListener('close', () => { session++; hooks.hush(); stopMic?.().catch(() => {}); stopMic = null; });
+}
+export function openTalk(which) {
+  mode = which;
+  begin();
+  if (!$('talk').open) $('talk').showModal();
+  $('chatInput').focus();
+}
+export const talkLanguageChanged = () => { if ($('talk').open) begin(); };

@@ -1,0 +1,86 @@
+// Switches every label on the page. It watches the page for English text and swaps it, so no screen can be forgotten.
+import { api, env, store, toast } from './kit.js';
+import { isRtl } from './world.js';
+
+// Never touched: bills, names, amounts, and anything already written in the person's language.
+const SKIP = '[data-raw],.paper,.flags,blockquote,q,select,option,script,style,textarea,.logo,.person,.shares b,.who span,.who button,.num,.sum,.amt,.no,.chat-log,.slip b,svg';
+const AMOUNT = /(?:[₹$£€¥₩]\s?|\b[A-Z]{3}\s)?-?\d[\d.,]*%?/g;
+const original = new WeakMap(), nodes = new Set();
+let words = {}, timer = 0, lang = 'en';
+
+const split = (text) => { const parts = []; return { key: text.trim().replace(AMOUNT, (m) => { const tail = m.match(/[.,]$/)?.[0] || ''; parts.push(tail ? m.slice(0, -1) : m); return `{${parts.length - 1}}${tail}`; }), parts }; };
+const fill = (line, parts) => line.replace(/\{(\d)\}/g, (_, i) => parts[i] ?? '');
+const useful = (text) => /\p{L}{2}/u.test(text);
+
+function put(node) {
+  const text = original.get(node);
+  if (text === undefined) return;
+  const { key, parts } = split(text);
+  const line = lang === 'en' ? null : words[key];
+  const next = line ? text.match(/^\s*/)[0] + fill(line, parts) + text.match(/\s*$/)[0] : text;
+  if (node.nodeType === 3) { if (node.data !== next) node.data = next; } else if (node.placeholder !== next) node.placeholder = next;
+}
+
+function collect(root) {
+  const seen = (n) => {
+    const text = n.nodeType === 3 ? n.data : n.placeholder;
+    if (!useful(text)) return;
+    const was = original.get(n);
+    if (was === undefined || (text !== was && text !== show(was))) original.set(n, text);
+    nodes.add(n);
+  };
+  if (root.nodeType === 3) return void (root.parentElement && !root.parentElement.closest(SKIP) && seen(root));
+  if (root.nodeType !== 1 || root.closest(SKIP)) return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (n) => (n.nodeType === 1 && n.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+  for (let n = walk.currentNode; n; n = walk.nextNode()) if (n.nodeType === 3 || (n.placeholder && n.tagName === 'INPUT')) seen(n);
+}
+const show = (text) => { const { key, parts } = split(text), line = lang === 'en' ? null : words[key]; return line ? text.match(/^\s*/)[0] + fill(line, parts) + text.match(/\s*$/)[0] : text; };
+
+async function refresh() {
+  for (const n of nodes) if (!n.isConnected) nodes.delete(n);
+  nodes.forEach(put);
+  if (lang === 'en' || !env.live) return;
+  const mine = lang, missing = [...new Set([...nodes].map((n) => split(original.get(n)).key))].filter((k) => !(k in words));
+  if (!missing.length) return;
+  try {
+    for (let i = 0; i < missing.length; i += 100) {
+      const part = missing.slice(i, i + 100), { lines } = await api('ui', { language: mine, lines: part });
+      if (mine !== lang) return;
+      part.forEach((k, j) => { words[k] = lines[j]; });
+      nodes.forEach(put);
+    }
+    store.set(`redpen.ui.${mine}`, JSON.stringify(words));
+  } catch (err) { if (mine === lang) { missing.forEach((k) => { words[k] ??= null; }); toast(err.message, true); } }
+}
+
+/** Translates one line for places the watcher leaves alone, such as the chat. */
+export async function t(text) {
+  if (lang === 'en' || !env.live) return text;
+  const { key, parts } = split(text), mine = lang;
+  if (!words[key]) try { words[key] = (await api('ui', { language: mine, lines: [key] })).lines[0]; } catch { return text; }
+  return mine === lang && words[key] ? fill(words[key], parts) : text;
+}
+
+export function setLanguage(next) {
+  lang = next;
+  words = {};
+  if (next !== 'en') {
+    try { words = JSON.parse(store.get(`redpen.ui.${next}`)) || {}; } catch { /* start again */ }
+  }
+  document.documentElement.lang = next;
+  document.body.classList.toggle('rtl', isRtl(next));
+  refresh();
+}
+
+new MutationObserver((list) => {
+  let fresh = false;
+  for (const m of list) {
+    if (m.type === 'characterData') { const n = m.target; if (n.parentElement?.closest(SKIP) || n.data === show(original.get(n) ?? '\0')) continue; collect(n); fresh = true; }
+    for (const n of m.addedNodes) { collect(n); fresh = true; }
+  }
+  if (!fresh) return;
+  nodes.forEach(put);
+  clearTimeout(timer);
+  timer = setTimeout(refresh, 160);
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
+collect(document.body);

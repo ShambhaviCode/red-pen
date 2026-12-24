@@ -1,0 +1,149 @@
+// Every sum is checked here in plain code, never by a language model.
+// Shared by the page and the tests.
+
+const DARK = { rule: 'India’s dark pattern rules, 2023', url: 'https://www.barandbench.com/law-firms/view-point/from-nudge-to-notice-what-indias-dark-pattern-orders-mean-for-digital-business' };
+const RULES = {
+  IN: {
+    addon: { title: 'An extra you may not have picked', why: 'Apps in India can’t slip in a membership, donation or insurance. You have to choose it yourself.', ...DARK },
+    platform: { title: 'A fee added at checkout', why: 'If the price you first saw didn’t include it, that can count as drip pricing, which the rules ban.', ...DARK },
+    service: { title: 'Service charge you can refuse', why: 'Restaurants in India can’t add a service charge by default. Paying it is your choice.', rule: 'CCPA guidelines 2022, upheld by the Delhi High Court in 2025', url: 'https://www.newsonair.gov.in/delhi-hc-rules-restaurants-cant-impose-mandatory-service-charge-in-bills' },
+    bag: { title: 'Carry bag charge', why: 'A shop should tell you about this before you choose your things, not at the till.', rule: 'National consumer commission, Big Bazaar case, 2020', url: 'https://www.livelaw.in/news-updates/ncdrc-big-bazaar-carry-bags-additional-costs-167675' },
+  },
+  GB: {
+    addon: { title: 'An extra you may not have picked', why: 'UK sellers need your clear yes for paid extras. A box ticked for you doesn’t count.', rule: 'UK government guidance, 2025', url: 'https://www.gov.uk/government/publications/getting-consent-for-additional-charges-when-selling-online/getting-consent-for-additional-charges-when-selling-online' },
+    platform: { title: 'A fee added at checkout', why: 'In the UK, a fee you can’t avoid has to be in the first price you’re shown.', rule: 'CMA price transparency guidance', url: 'https://assets.publishing.service.gov.uk/media/691b10065a253e2c40d705d9/Price_transparency_-_CMA209_.pdf' },
+    service: { title: 'Service charge, usually optional', why: 'If it’s called optional or discretionary, you can ask for it to come off. If it’s compulsory, they had to make that clear before you ordered.', rule: 'UK consumer advice', url: 'https://www.resolver.co.uk/consumer-rights/dining-nando-s-service-charge-compulsory-complaints' },
+  },
+  US: {
+    platform: { only: ['tickets', 'lodging'], title: 'A fee that belongs in the first price', why: 'For live event tickets and hotel stays in the US, fees you can’t avoid must be in the total price from the start.', rule: 'FTC rule on unfair or deceptive fees, 2025', url: 'https://www.ftc.gov/business-guidance/resources/rule-unfair-or-deceptive-fees-frequently-asked-questions' },
+  },
+  EU: {
+    addon: { title: 'An extra you may not have picked', why: 'In the EU, a paid extra needs your clear yes. If the box was ticked for you, you can get that money back.', rule: 'Your Europe, EU consumer rights', url: 'https://europa.eu/youreurope/citizens/consumers/shopping/pricing-payments/index_uk.htm' },
+  },
+  MX: {
+    service: { title: 'Tip added without asking', why: 'In Mexico a tip is voluntary, and it can’t be put on the bill without your say.', rule: 'Profeco, consumer law article 10', url: 'https://www.elimparcial.com/dinero/2026/01/02/no-mas-propinas-en-bares-restaurantes-y-cafes-este-2026-profeco-alerta-sobre-las-nuevas-reglas-que-prohiben-a-los-meseros-cobrar-extra-a-los-consumidores/' },
+  },
+  BR: {
+    service: { title: 'The 10% is optional', why: 'In Brazil the service fee is a tip. You decide whether to pay it.', rule: 'Idec consumer institute', url: 'https://idec.org.br/node/19969' },
+    cover: { title: 'Couvert you may not have ordered', why: 'If nobody asked before serving it, you don’t have to pay for it.', rule: 'Idec consumer institute', url: 'https://idec.org.br/node/21884' },
+  },
+  FR: {
+    service: { title: 'Service charged on top', why: 'In France, menu prices already include service and tax.', rule: 'French consumer authority (DGCCRF)', url: 'https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/restaurants-droits-et-obligations-des-professionnels' },
+  },
+};
+
+const EU = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' ');
+export const COUNTRIES = ['IN', 'GB', 'US', 'MX', 'BR', ...EU];
+function ruleFor(bill, type) {
+  if (type === 'service' && bill.online) return null; // those rules are about tables, not apps
+  const rule = RULES[bill.country]?.[type] || (EU.includes(bill.country) ? RULES.EU[type] : null);
+  return rule && (!rule.only || rule.only.includes(bill.kind)) ? rule : null;
+}
+
+const TYPES = [
+  ['discount', /discount|coupon|offer|promo|descuento|desconto|remise|rabatt|sconto/i],
+  ['rounding', /round|redond|arrond/i],
+  ['tax', /\b(tax(?:es)?|vat|[csiu]?gst|hst|pst|iva|tva|mwst|icms|cess|impuesto|imposto)\b|税/i],
+  ['service', /service|servicio|servi[cç]o|servizio|gratuity|\btip\b|propina|gorjeta|pourboire|bedienung|staff (?:contribution|welfare)|\bs\.? ?c\.?$/i],
+  ['cover', /cover|couvert|coperto|cubierto|bread|\bpan\b|\bpain\b/i],
+  ['bag', /\bbag|sacola|bolsa|\bsac\b/i],
+  ['delivery', /deliver|shipping|env[ií]o|entrega|livraison|versand/i],
+];
+const TIP = /\btips?\b|gratuity|propina|gorjeta|pourboire/i;
+const ADDON = /donat|charit|foundation|insurance|protect|membership|\bpass\b|warranty|seguro|assurance|versicherung/i;
+const PLATFORM = /platform|convenience|handling|booking|process|admin|resort|destination|amenit|facility|surge|small (?:cart|order)|service fee|checkout fee/i;
+export function guessType(name, online = false) {
+  if (/staff/i.test(name)) return 'service';
+  if (ADDON.test(name)) return 'addon';
+  if (online && TIP.test(name)) return 'service';
+  if (PLATFORM.test(name)) return 'platform';
+  if (/packag/i.test(name)) return 'packaging';
+  return TYPES.find(([, re]) => re.test(name))?.[0] || 'other';
+}
+
+const round = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+const key = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * Returns { flags, itemsTotal }.
+ * A flag: { ref, kind, title, why, ask, amount, tax, rule?, url?, sure }
+ * ref is "item:2", "charge:0", "subtotal" or "total". amount is 0 when it is only a heads-up.
+ */
+export function check(bill, money = (n) => n.toFixed(2)) {
+  const flags = [];
+  const { items, charges } = bill;
+  const big = Math.max(bill.total || 0, sum(items.map((i) => i.amount)));
+  const slack = big > 200 ? 1 : 0.05; // tills round the total
+  const byCode = 'Checked by calculation';
+
+  items.forEach((item, i) => {
+    const ref = `item:${i}`;
+    if (item.qty && item.rate) {
+      const right = round(item.qty * item.rate);
+      const over = round(item.amount - right);
+      if (over > 0.05) flags.push({ ref, kind: 'maths', amount: over, sure: byCode, title: `${item.name}: the sum is wrong`, why: `${item.qty} × ${money(item.rate)} is ${money(right)}. The bill says ${money(item.amount)}.`, ask: `${item.name}: ${item.qty} × ${money(item.rate)} is ${money(right)}, but I was charged ${money(item.amount)}.` });
+    }
+    if (item.mrp && item.rate && item.rate > item.mrp + 0.01) {
+      flags.push({ ref, kind: 'mrp', amount: round((item.rate - item.mrp) * (item.qty || 1)), sure: byCode, title: `${item.name}: above the printed price`, why: `The pack price is ${money(item.mrp)}, but you were charged ${money(item.rate)}.`, ask: `${item.name} has ${money(item.mrp)} printed on the pack, but I was charged ${money(item.rate)}.` });
+    }
+    const twin = items.findIndex((o, j) => j < i && key(o.name) === key(item.name) && o.amount === item.amount && item.amount > 0);
+    if (twin >= 0) flags.push({ ref, kind: 'twice', amount: item.amount, sure: byCode, title: `${item.name} is on the bill twice`, why: 'Two separate lines, same price. Fine if you ordered it twice.', ask: `${item.name} is listed twice, ${money(item.amount)} each time. Please check if that’s a mistake.` });
+  });
+
+  const itemsTotal = round(sum(items.map((i) => i.amount)));
+  const base = bill.subtotal ?? itemsTotal;
+  if (bill.subtotal !== null && bill.subtotal - itemsTotal > slack) {
+    flags.push({ ref: 'subtotal', kind: 'maths', amount: round(bill.subtotal - itemsTotal), sure: byCode, title: 'The items don’t add up', why: `The lines come to ${money(itemsTotal)}. The bill says ${money(bill.subtotal)}.`, ask: `The items add up to ${money(itemsTotal)}, but the subtotal says ${money(bill.subtotal)}.` });
+  }
+
+  const typed = charges.map((c) => ({ ...c, type: c.type || guessType(c.name, bill.online) }));
+  let running = base; // some places tax the service charge too
+  typed.forEach((c, i) => {
+    const ref = `charge:${i}`;
+    const sure = c.sure ? `${Math.round(c.sure * 100)}% sure what this charge is` : 'Matched by its name';
+    const expected = c.percent ? Math.max(base, running) * (c.percent / 100) : null;
+    if (expected !== null && c.type !== 'discount' && c.amount - expected > Math.max(0.05, slack / 2)) {
+      flags.push({ ref, kind: 'maths', amount: round(c.amount - expected), sure: byCode, title: `${c.name}: the percentage is wrong`, why: `${c.percent}% should be ${money(round(expected))} at most. The bill says ${money(c.amount)}.`, ask: `${c.name} at ${c.percent}% should be ${money(round(expected))}, but I was charged ${money(c.amount)}.` });
+    } else if (c.amount > 0) {
+      const local = ruleFor(bill, c.type);
+      const ask = {
+        addon: `${c.name} (${money(c.amount)}) is on my bill and I don’t remember choosing it. Please take it off.`,
+        platform: `Was the ${money(c.amount)} ${c.name.toLowerCase()} in the price I was first shown? If not, please refund it.`,
+        service: `Please take off the ${money(c.amount)} ${c.name.toLowerCase()}.`,
+      }[c.type] || `What is the ${money(c.amount)} ${c.name.toLowerCase()} for?`;
+      if (local) flags.push({ ref, kind: c.type, amount: c.amount, sure, ask, title: `${c.name}: ${local.title[0].toLowerCase()}${local.title.slice(1)}`, why: local.why, rule: local.rule, url: local.url });
+      else if (c.type === 'addon') flags.push({ ref, kind: 'addon', amount: c.amount, sure, ask, title: `${c.name}: did you choose this?`, why: 'Extras like this are often ticked for you. If you didn’t pick it, ask for it back.' });
+      else if (c.type === 'platform') flags.push({ ref, kind: 'fee', amount: 0, sure, title: `${c.name}: was it in the first price?`, why: `${money(c.amount)} was added on top. Compare the total with the price you were first shown.` });
+      else if (c.type === 'service') flags.push({ ref, kind: 'tip', amount: 0, sure, title: 'The tip is already in here', why: `${money(c.amount)} for service is on the bill. You don’t need to tip again unless you want to.` });
+      else if (['bag', 'cover', 'other'].includes(c.type)) flags.push({ ref, kind: c.type, amount: c.amount, sure, ask, title: `${c.name}: what is this for?`, why: 'It isn’t an item you ordered. Ask whether it was on the menu or agreed before you paid.' });
+    }
+    if (c.type !== 'tax') running += c.amount;
+  });
+
+  const signed = typed.map((c) => (c.type === 'discount' ? -Math.abs(c.amount) : c.amount));
+  const withTax = round(base + sum(signed));
+  const taxInside = round(base + sum(signed.filter((_, i) => typed[i].type !== 'tax')));
+  if (bill.total !== null && items.length) {
+    const included = Math.abs(bill.total - taxInside) <= slack;
+    const over = round(bill.total - withTax);
+    if (!included && over > slack) {
+      flags.push({ ref: 'total', kind: 'maths', amount: over, sure: byCode, title: 'The total is too high', why: `Everything on the bill comes to ${money(withTax)}. The total says ${money(bill.total)}.`, ask: `Everything on the bill adds up to ${money(withTax)}, but the total says ${money(bill.total)}.` });
+    }
+    const taxLines = typed.filter((c) => c.type === 'tax');
+    const taxRate = taxLines.every((c) => c.percent) ? sum(taxLines.map((c) => c.percent)) / 100 : sum(taxLines.map((c) => c.amount)) / base;
+    const rate = included ? 0 : taxRate || 0;
+    // Was tax put on the extra charges too, or only on the items?
+    const taxPaid = sum(taxLines.map((c) => c.amount));
+    const wide = Math.abs(taxPaid - rate * (withTax - taxPaid)) < Math.abs(taxPaid - rate * base);
+    const taxOn = (f) => (f.ref !== 'total' && (wide || !f.ref.startsWith('charge')) ? round(f.amount * rate * 1e4) / 1e4 : 0);
+    flags.forEach((f) => { f.tax = taxOn(f); });
+    return { flags, itemsTotal };
+  }
+  return { flags, itemsTotal };
+}
+
+const open = (flags) => flags.filter((f) => !f.fine);
+/** What is worth asking about, leaving out anything the reader said is fine. */
+export const toAsk = (flags) => round(sum(open(flags).map((f) => f.amount)));
+export const taxOnTop = (flags) => round(sum(open(flags).map((f) => f.tax || 0)));

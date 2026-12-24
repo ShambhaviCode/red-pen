@@ -12,6 +12,7 @@
     "bake": "node scripts/bake.js",
     "voices": "node scripts/voice-test.js",
     "pen": "npx -y -p esbuild -p three@0.188 esbuild src/pen3d.js --bundle --minify --format=esm --outfile=public/js/pen3d.js",
+    "qr": "npx -y -p esbuild -p qrcode-generator@2.0.4 esbuild src/qr.js --bundle --minify --format=esm --outfile=public/js/qr.js",
     "grain": "npx -y -p esbuild -p @paper-design/shaders@0.0.84 esbuild src/grain.js --bundle --minify --format=esm --outfile=public/js/grain.js"
   }
 }

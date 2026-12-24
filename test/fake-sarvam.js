@@ -19,7 +19,10 @@ export function fakeSarvam(seen = []) {
     if (req.headers['api-subscription-key'] !== 'test-key') return send(403, { error: { message: 'bad key' } });
     if (req.url === '/v2/chat/completions') {
       const system = body.messages[0].content;
-      const content = Array.isArray(system) || system.startsWith('Read this bill') ? '```json\n' + JSON.stringify(BILL) + '\n```'
+      const content = system.startsWith?.('This is a practice call') ? '{"reply":"You are right. I am sending 134.90 back.","refund":true,"tip":"Clear and calm."}'
+        : system.startsWith?.('Translate the interface') ? JSON.stringify(JSON.parse(body.messages[1].content).map((l) => `«${l}»`))
+        : system.startsWith?.('You are Red Pen, a talking red pen that marks bills: sharp') ? '<happy>You got back ₹134.90 this month. [LAUGH]'
+        : Array.isArray(system) || system.startsWith('Read this bill') ? '```json\n' + JSON.stringify(BILL) + '\n```'
         : system.startsWith('Translate') ? JSON.stringify(JSON.parse(body.messages[1].content).map((l) => `[t] ${l}`))
         : system.startsWith('You are Red Pen') ? '<confused>Fifteen percent? <b>Really</b>? [LAUGH] [YAWN] I circled it.'
         : system.startsWith('Write ') ? '"Hola, ¿me ayuda a revisar la cuenta?"' : 'The 15% is a tip. It is your choice.';
@@ -30,7 +33,8 @@ export function fakeSarvam(seen = []) {
     }
     if (req.url === '/translate') return send(200, { translated_text: `[${body.target_language_code}] ${body.input}` });
     if (req.url === '/text-to-speech') return body.model === 'refused-voice' ? send(400, {}) : send(200, { audios: ['SUQzBAAAAAAAI1RTU0U='] });
-    if (req.url === '/speech-to-text') return send(200, { transcript: 'What is this 15% for?', language_code: 'en-IN' });
+    if (req.url === '/voices/clone') return send(200, { audio_b64: 'SUQzBAAAAAAAI1RTU0U=', request_id: 'r' });
+    if (req.url === '/speech-to-text') return send(200, { transcript: raw.includes('name="mode"\r\n\r\ntranslate') ? (raw.length > 90000 ? 'This is my own voice and I agree to red pen using it to make this voice note' : 'hello hello') : 'What is this 15% for?', language_code: 'en-IN' });
     if (req.url === '/v2/dictate') return send(200, { text: 'Tacos, 3 at 25 each, 85. Total 166.75.', transcript: 'x' });
     if (req.url === '/doc-ai/v1/job/parse') return send(200, { job_id: 'j1', status: 'pending' });
     if (req.url === '/doc-ai/v1/job/j1/status') return send(200, { status: seen.filter((x) => x.path === req.url).length < 2 ? 'running' : 'completed' });

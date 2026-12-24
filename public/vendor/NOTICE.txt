@@ -1,3 +1,4 @@
 pdf.min.mjs, pdf.worker.min.mjs: PDF.js, Apache License 2.0, https://github.com/mozilla/pdf.js
 js/pen3d.js includes three.js, MIT License, https://github.com/mrdoob/three.js
 js/grain.js includes Paper Shaders, Apache License 2.0, https://github.com/paper-design/shaders
+js/qr.js includes qrcode-generator, MIT License, https://github.com/kazuhikoarase/qrcode-generator

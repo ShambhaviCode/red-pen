@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Red Pen: check any bill before you pay</title>
+<meta name="description" content="Drop in any bill or online order. Red Pen checks the sums, circles what looks wrong and writes the message to send, in your language.">
+<meta name="theme-color" content="#ffc71f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffc71f'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='8' fill='none' stroke='%23d61f3b' stroke-width='3.5' transform='rotate(-14 16 16)'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="home">
+
+<header class="sign">
+  <button class="logo" id="home" aria-label="Red Pen, back to the front">Red Pen</button>
+  <div class="sign-tools">
+    <label class="lang"><span class="sr">Language for explanations</span><select id="lang"></select></label>
+    <button class="plate small" id="openSpike">My spike <span id="spikeCount"></span></button>
+  </div>
+</header>
+
+<section class="shutter" id="shutter" aria-label="Start">
+  <div class="painted">
+    <h1>Show me<br>the <span class="ring">bill.<svg viewBox="0 0 300 170" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M236 26C176 2 62 8 24 56c-34 44 6 92 108 98 98 6 160-26 156-74C284 34 196 10 112 20"/></svg></span></h1>
+    <p class="lead">Drop in a screenshot, PDF or order email from anywhere. I check the sums, circle what looks wrong, and write the message to send.</p>
+    <div class="row-buttons">
+      <button class="plate big wet" id="shoot">Add a bill<span class="drips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+      <button class="plate white" id="pasteText">Paste the text</button>
+    </div>
+    <input type="file" id="file" accept="image/*,application/pdf" hidden>
+    <div class="posters" role="group" aria-label="Try a sample order">
+      <button class="poster" data-sample="mumbai"><b>Food order</b><small>Mumbai</small><span>₹1,071.15</span><i>Try this one</i></button>
+      <button class="poster" data-sample="berlin"><b>World food</b><small>Berlin</small><span>€81.18</span><i>Try this one</i></button>
+      <button class="poster" data-sample="london"><b>Gig tickets</b><small>London</small><span>£108.83</span><i>Try this one</i></button>
+      <button class="poster" data-sample="newyork"><b>Hotel stay</b><small>New York</small><span>$833.09</span><i>Try this one</i></button>
+    </div>
+  </div>
+  <svg class="ink" id="inkLayer" aria-hidden="true"></svg>
+  <canvas class="pen3d" id="pen3d" aria-hidden="true"></canvas>
+  <div class="shutter-foot" aria-hidden="true"><span class="handle"></span></div>
+</section>
+
+<main class="counter" id="counter" inert>
+  <section class="bill-side" aria-label="Your bill">
+    <div class="paper-window" id="window">
+      <article class="paper" id="paper"></article>
+    </div>
+    <div class="printer" id="printer" aria-hidden="true"><span class="lamp"></span></div>
+    <button class="photo-clip" id="photoClip" hidden><img alt="Your bill. Open it larger"></button>
+    <p class="hint" id="editHint" hidden>Read wrong? Tap a line to fix it.</p>
+  </section>
+  <section class="side" id="side" aria-live="polite"></section>
+</main>
+
+<dialog id="editLine" class="sheet">
+  <form method="dialog" id="editForm">
+    <h2>Fix this line</h2>
+    <label>What it says<input name="name" required maxlength="80"></label>
+    <div class="trio">
+      <label data-only="item">How many<input name="qty" inputmode="decimal"></label>
+      <label data-only="item">Price each<input name="rate" inputmode="decimal"></label>
+      <label data-only="charge">Percent<input name="percent" inputmode="decimal"></label>
+      <label>Amount<input name="amount" inputmode="decimal" required></label>
+    </div>
+    <div class="row-buttons">
+      <button class="plate" value="save">Save and check again</button>
+      <button class="quiet" value="cancel" formnovalidate>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="textBox" class="sheet">
+  <form method="dialog" id="textForm">
+    <h2>Paste the order</h2>
+    <label>The email, SMS or receipt text<textarea name="text" rows="9" maxlength="9000" placeholder="Items, fees and the total"></textarea></label>
+    <div class="row-buttons">
+      <button class="plate" value="go">Check it</button>
+      <button class="plate white" type="button" id="sayBill">Say it instead</button>
+      <button class="quiet" value="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="photoView" class="photo-view"><form method="dialog"><button class="plate small">Close</button></form><img alt="Your bill"></dialog>
+
+<dialog id="spike" class="spike-view">
+  <form method="dialog"><button class="plate small">Close</button></form>
+  <div id="spikeBody"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -15,7 +15,7 @@
 <header class="sign">
   <button class="logo" id="home" aria-label="Red Pen, back to the front">Red Pen</button>
   <div class="sign-tools">
-    <label class="lang"><span class="sr">Language for explanations</span><select id="lang"></select></label>
+    <button class="plate small" id="place" aria-label="Change country and language"></button>
     <button class="plate small" id="openSpike">My spike <span id="spikeCount"></span></button>
   </div>
 </header>
@@ -52,6 +52,32 @@
   </section>
   <section class="side" id="side" aria-live="polite"></section>
 </main>
+
+<button class="ask-pen" id="askPen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>Ask the pen</span></button>
+
+<dialog id="world" class="sheet wide">
+  <form method="dialog"><button class="plate small">Done</button></form>
+  <h2>Country and language</h2>
+  <input id="worldFind" type="text" placeholder="Search" aria-label="Search countries and languages" autocomplete="off">
+  <div class="world-cols">
+    <section><h3>Country</h3><div class="world-list" id="countryList"></div></section>
+    <section><h3>Language</h3><div class="world-list" id="langList"></div></section>
+  </div>
+  <p id="worldNone" hidden>Nothing matches. Try another spelling.</p>
+</dialog>
+
+<dialog id="talk" class="spike-view talk-view">
+  <form method="dialog"><button class="plate small">Close</button></form>
+  <div class="switch" id="chatModes" role="group" aria-label="Who to talk to"><button type="button" data-mode="pen">Ask the pen</button><button type="button" data-mode="practice">Practise a refund</button></div>
+  <p class="chat-what" id="chatWhat"></p>
+  <div class="moods" id="chatLevels" role="group" aria-label="How the agent behaves" hidden></div>
+  <div class="chat-log" id="chatLog" aria-live="polite"></div>
+  <div class="chips" id="chatChips"></div>
+  <form class="chat-form" id="chatForm"><input id="chatInput" type="text" maxlength="500" placeholder="Type here" aria-label="Your message" autocomplete="off"><button class="plate">Send</button><button class="mic" id="chatMic" type="button" aria-label="Speak instead" aria-pressed="false"></button></form>
+</dialog>
+
+<dialog id="note" class="sheet"><form method="dialog"><button class="plate small">Close</button></form><div id="noteBody"></div></dialog>
+<dialog id="qr" class="sheet qr-view"><form method="dialog"><button class="plate small">Close</button></form><div id="qrBody"></div></dialog>
 
 <dialog id="editLine" class="sheet">
   <form method="dialog" id="editForm">

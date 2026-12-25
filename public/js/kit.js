@@ -1,5 +1,5 @@
 // Small shared helpers. env holds what every part of the page needs to know.
-export const env = { live: false, moods: false, calls: false, lang: 'en', country: 'IN' };
+export const env = { live: false, moods: false, calls: false, lang: 'en', country: 'IN', work: () => {} };
 export const $ = (id) => document.getElementById(id);
 export const still = matchMedia('(prefers-reduced-motion: reduce)');
 export const wait = (ms) => new Promise((r) => setTimeout(r, still.matches ? 0 : ms));
@@ -28,7 +28,8 @@ export async function api(path, payload) {
     res = await fetch(`api/${path}`, { method: 'POST', body: raw ? payload : JSON.stringify(payload), headers: payload instanceof FormData ? {} : { 'Content-Type': raw ? payload.type : 'application/json' } });
   } catch { throw new Error('No connection. Check your internet, then try again.'); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'The server did not answer. Try again.');
+  if (!res.ok) throw Object.assign(new Error(data.error || 'The server did not answer. Try again.'), { status: res.status });
+  env.work(path, res.headers.get('X-Work'));
   return data;
 }
 

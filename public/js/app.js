@@ -17,6 +17,8 @@ import { readAloud, setupReader, VOICED } from './reader.js';
 import { CURRENCIES, currencyName, digits, readNumber, roundTo } from './currency.js';
 import { convert } from './rates.js';
 import { setupTalk, openTalk, talkLanguageChanged } from './talk.js';
+import { crew, newSlip } from './crew.js';
+import { scan } from './scan.js';
 import * as spike from './spike.js';
 
 const dir = (l) => (isRtl(l) ? 'rtl' : 'ltr');
@@ -170,14 +172,14 @@ async function result(mine, redo = false) {
       stageSwitch(redo), versus, h('div', { class: 'stamp' }, 'All good'),
       h('h2', {}, 'The sums are right.'),
       h('p', { class: 'extra' }, 'Nothing here looks out of place. I can’t see the price you were first shown, so check it matches.'),
-      ...[limitLine(now.id, now.bill)].filter(Boolean), verdict('clean'), askBox(), ...(now.stage === 'paid' ? [bankBox(now.bill), theirReply()] : []), h('div', { class: 'done-wrap' }, doneBox()), now.more, smallPrint());
+      ...[limitLine(now.id, now.bill)].filter(Boolean), verdict('clean'), crew, askBox(), ...(now.stage === 'paid' ? [bankBox(now.bill), theirReply()] : []), h('div', { class: 'done-wrap' }, doneBox()), now.more, smallPrint());
     paintVersus(versus);
     showVersus();
     return;
   }
   const ui = now.ui = { sum: h('div', { class: 'sum' }), head: h('h2'), extra: h('p', { class: 'extra' }), limit: h('div'), fx: h('p', { class: 'extra' }), list: h('ol', { class: 'flags' }), say: h('section', { class: 'say' }), done: h('div', { class: 'done-wrap' }), versus: h('div') };
   ui.verdict = verdict(now.stage === 'paid' ? 'found' : 'before');
-  $('side').replaceChildren(stageSwitch(redo), ui.versus, ui.sum, ui.head, ui.extra, ui.fx, ui.limit, ui.verdict, ui.list, ...(now.stage === 'paid' ? [ui.say, askBox(), bankBox(now.bill), theirReply(), ui.done] : [ui.done, now.more, ui.say, askBox()]), smallPrint());
+  $('side').replaceChildren(stageSwitch(redo), ui.versus, ui.sum, ui.head, ui.extra, ui.fx, ui.limit, ui.verdict, crew, ui.list, ...(now.stage === 'paid' ? [ui.say, askBox(), bankBox(now.bill), theirReply(), ui.done] : [ui.done, now.more, ui.say, askBox()]), smallPrint());
   const line = limitLine(now.id, now.bill);
   if (line) ui.limit.append(line);
   drawFlags(ui.list);
@@ -554,7 +556,7 @@ function doneBox() {
   const total = toAsk(now.flags) + taxOnTop(now.flags), { online } = now.bill;
   const again = h('button', { class: 'quiet', onclick: goHome }, 'Check another bill');
   if (now.stage === 'before') {
-    const off = kept(), full = now.bill.total ?? now.itemsTotal, canCompare = online && !rival && (live || (SAMPLES[now.sample]?.rival && !now.changed));
+    const off = kept(), full = now.bill.total ?? now.itemsTotal, canCompare = online && !rival;
     if (now.more) now.more.replaceChildren(...[canCompare ? h('button', { class: 'plate white', onclick: findRival }, 'Compare another app') : null, again].filter(Boolean));
     return h('section', { class: 'done-box pay-box' }, payLine(off, full),
       off > 0 ? h('button', { class: 'plate', onclick: () => settle(off, 'kept') }, `Keep ${tidy(off)}`) : h('button', { class: 'plate white', onclick: () => settle(0, 'kept') }, 'Pay as it is'));
@@ -667,7 +669,7 @@ function settle(saved, how = 'back') {
   $('side').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' });
   if (saved > 0) setTimeout(() => mine === job && confetti(head), 260);
 }
-const smallPrint = () => h('p', { class: 'fine' }, `${live ? '' : 'You’re in the demo, with prepared bills and your device’s own voice. '}${live ? 'Voices are AI-generated. ' : ''}Red Pen can misread a bill, so compare before you send anything. It isn’t legal advice.`);
+const smallPrint = () => h('p', { class: 'fine' }, `${live ? '' : 'You’re in the demo. Pasted bills are read on your device, and the voice is your device’s own. '}${live ? 'Voices are AI-generated. ' : ''}Red Pen can misread a bill, so compare before you send anything. It isn’t legal advice.`);
 
 const count = () => { $('spikeCount').textContent = savedWords(); };
 
@@ -678,7 +680,7 @@ function openSpike(fresh) {
     budgetBox(() => openSpike()), list.length ? h('h3', {}, 'My bills') : '', ...((open) => (open.length ? [h('p', { class: 'limit-line over' }, `${toAskWords(open)} is still worth asking about.`)] : []))(list.filter((b) => b.found > 0 && !b.saved && !b.asked)),
     h('div', { class: 'stack' }, ...list.map((b, i) => h('div', { class: `slip${b.id === fresh ? ' new' : ''}`, style: `--r:${[-2, 1.4, -0.8, 2.1, -1.5][i % 5]}deg` },
       h('b', {}, b.bill.shop), h('span', {}, money(b.bill.total ?? 0, b.bill.currency)),
-      h('div', {}, h('button', { 'aria-label': `Open ${b.bill.shop}`, onclick: () => { $('spike').close(); start({ ...b, stage: b.stage || 'paid', bill: structuredClone(b.bill) }); } }, 'Open'),
+      h('div', {}, h('button', { 'aria-label': `Open ${b.bill.shop}`, onclick: () => { $('spike').close(); start({ ...b, again: true, stage: b.stage || 'paid', bill: structuredClone(b.bill) }); } }, 'Open'),
         h('span', {}, b.saved > 0 || b.better > 0 ? (b.how === 'kept' ? `${money((b.saved || 0) + (b.better || 0), b.bill.currency)} kept` : `${money(b.saved, b.bill.currency)} back`) : b.asked ? `Waiting for ${money(b.asked.amount, b.bill.currency)}` : b.found > 0 ? `${money(b.found, b.bill.currency)} to ask about` : ''),
         b.asked && !b.saved ? h('button', { onclick: () => { spike.put({ ...b, saved: b.asked.amount, how: 'back', asked: null }); count(); openSpike(); } }, 'It arrived') : null,
         b.asked && !b.saved ? h('button', { onclick: () => calendar(b) }, 'Calendar') : null,
@@ -688,7 +690,7 @@ function openSpike(fresh) {
 }
 
 // ---- Starting -------------------------------------------------------------------------------
-async function start({ id, bill, sample = null, photo = null, changed = false, stage: when = stage }) {
+async function start({ id, bill, sample = null, photo = null, changed = false, stage: when = stage, again = false }) {
   const mine = ++job;
   $('rivalNote').hidden = true;
   hush();
@@ -696,6 +698,7 @@ async function start({ id, bill, sample = null, photo = null, changed = false, s
   now = { id, bill, sample, photo, changed, stage: when, words: {}, says: {}, flags: [], party: null };
   await ready;
   if (mine !== job) return;
+  if (sample) newSlip(live ? 'sample' : 'demo'); else if (again) newSlip('again');
   $('photoClip').hidden = !photo;
   $('window').parentElement.classList.toggle('has-photo', Boolean(photo));
   if (photo) document.querySelectorAll('#photoClip img,#photoView img').forEach((i) => { i.src = photo; });
@@ -716,7 +719,7 @@ async function start({ id, bill, sample = null, photo = null, changed = false, s
 const picture = async (file) => (file.type === 'application/pdf' ? shrink(await (await import('./pdf.js')).pdfToCanvas(file), 2600) : shrink(await createImageBitmap(file, { imageOrientation: 'from-image' })));
 async function extract(file, words, photo) {
   // PDFs go to Document AI for their text. If that fails, the picture of the page is read instead.
-  if (file?.type === 'application/pdf' && file.size < 3.9e6) words = await fetch(`api/pdf?language=${INDIAN.includes(lang) ? lang : 'en'}`, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: file }).then((r) => (r.ok ? r.json() : null)).then((d) => d?.text || null).catch(() => null);
+  if (file?.type === 'application/pdf' && file.size < 3.9e6) words = await fetch(`api/pdf?language=${INDIAN.includes(lang) ? lang : 'en'}`, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: file }).then((r) => { env.work('pdf', r.headers.get('X-Work')); return r.ok ? r.json() : null; }).then((d) => d?.text || null).catch(() => null);
   return (await api('read', words ? { text: words } : { image: photo })).bill;
 }
 
@@ -773,9 +776,11 @@ async function readBill(source) {
   const file = source instanceof Blob ? source : null, isPdf = file?.type === 'application/pdf';
   if (file && !isPdf && !file.type.startsWith('image/')) return toast('Use a screenshot, photo or PDF. For anything else, paste the text.', true);
   await ready;
-  if (!live) return toast('Checking your own bills needs the live app with a Sarvam key. Try one of the samples.');
+  if (!live && file) { openText(); return toast('Reading photos and PDFs needs a Sarvam key on this site. Paste the text and I’ll check it right here.'); }
+  if (!live) return readHere(source);
   const mine = ++job;
   hush();
+  newSlip('own');
   let photo = null, words = file ? null : source;
   if (file) {
     try { photo = await picture(file); } catch { return toast('That file could not be opened. Try a screenshot instead.', true); }
@@ -789,17 +794,28 @@ async function readBill(source) {
   $('printer').classList.remove('away');
   $('printer').classList.add('busy');
   $('editHint').hidden = true;
-  $('side').replaceChildren(h('p', { class: 'wait' }, 'Reading your bill'), h('p', {}, 'Every line gets copied out first, then the sums get checked.'));
+  $('side').replaceChildren(h('p', { class: 'wait' }, 'Reading your bill'), h('p', {}, isPdf ? 'Document AI is reading the PDF. Then Sarvam Prism sorts the charges, and plain code checks every sum.' : words ? 'Sarvam 105B is reading the text. Then Prism sorts the charges, and plain code checks every sum.' : 'Token Factory is reading the picture. Then Sarvam Prism sorts the charges, and plain code checks every sum.'));
   view('counter');
   try {
     const bill = await extract(file, words, photo);
     if (mine === job) start({ id: `b${Date.now()}`, bill, photo });
   } catch (err) {
     if (mine !== job) return;
+    // Sarvam is busy, out of credits, offline or found nothing. Pasted text can still be read here.
+    if (words && readHere(words, true)) return;
     $('printer').classList.remove('busy');
     $('side').replaceChildren(h('div', { class: 'shake' }, h('h2', {}, 'That didn’t work'), h('p', { class: 'extra' }, err.message),
       h('div', { class: 'row-buttons' }, h('button', { class: 'plate', onclick: () => $('file').click() }, 'Try another file'), h('button', { class: 'plate white', onclick: () => openText() }, 'Paste the text'), h('button', { class: 'quiet', onclick: goHome }, 'Go back'))));
   }
+}
+
+/** Reads pasted text on this device, in plain code. Returns false when it finds no prices. */
+function readHere(words, quietly) {
+  const bill = scan(words, env.country);
+  if (!bill) { if (!quietly) { openText(words); toast('I couldn’t find any prices in that. Put each item on its own line, with its price at the end.', true); } return false; }
+  newSlip('device');
+  start({ id: `b${Date.now()}`, bill });
+  return true;
 }
 
 function openText(text = '') {
@@ -842,6 +858,7 @@ const noteDone = async () => {
     const res = await fetch('api/dictate', { method: 'POST', headers: { 'Content-Type': clip.type }, body: clip });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'The server did not answer. Try again.');
+    env.work('dictate', res.headers.get('X-Work'));
     field.value = `${field.value}${field.value ? '\n' : ''}${data.text}`;
   } catch (err) { toast(micProblem(err), true); }
   button.textContent = 'Say it instead';

@@ -199,6 +199,7 @@ export function theirReply() {
         const res = await fetch(`api/dub?id=${encodeURIComponent(id)}`);
         d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || 'The server did not answer. Try again.');
+        env.work('dub', res.headers.get('X-Work'));
         bar.style.setProperty('--w', Math.max(0.03, (d.progress || 0) / 100));
         if (d.done) {
           show(h('p', { class: 'fine' }, language === env.lang ? 'Translated by AI and spoken in a standard voice, not theirs.' : 'Sarvam can’t dub into your language yet, so this is in English.'), h('audio', { controls: true, src: d.audio }), d.words ? h('blockquote', { class: 'their-words', lang: language }, d.words) : null);

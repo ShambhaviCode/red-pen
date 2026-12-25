@@ -1,4 +1,6 @@
 // A spoken practice call with the Sarvam voice agent. The SDK loads only when someone calls.
+import { env } from './kit.js';
+
 const NAMES = { en: 'English', hi: 'Hindi', bn: 'Bengali', ta: 'Tamil', te: 'Telugu', mr: 'Marathi', gu: 'Gujarati', kn: 'Kannada', ml: 'Malayalam', pa: 'Punjabi', od: 'Odia' };
 const LONGEST = 5 * 60_000;
 export const speaks = (code) => code in NAMES;
@@ -41,6 +43,7 @@ export async function ring({ facts, lang, onState, onLine, onLevel, onEnd }) {
     const told = /\{\s*"error"\s*:\s*"([^"]+)"/.exec(err.message);
     throw told ? new Error(told[1]) : err;
   }
+  env.work('call', 'agents;0');
   agent.waitForDisconnect().then(() => finish('done'));
   timer = setTimeout(() => finish('long'), LONGEST);
   return { hangUp: () => finish('you'), mute: (on) => (on ? agent.mute() : agent.unmute()) };

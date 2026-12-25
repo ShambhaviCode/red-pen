@@ -8,6 +8,7 @@ import { record, micProblem } from './voice.js';
 import * as spike from './spike.js';
 
 const KEY = 'redpen.subs.v1', DAY = 864e5, day = (n) => new Date(Date.now() + n * DAY).toLocaleDateString('en-CA');
+const OFTEN = { week: 'every week', month: 'every month', quarter: 'every 3 months', year: 'every year' };
 const EACH = { week: 'a week', month: 'a month', quarter: 'every 3 months', year: 'a year' };
 let subs = [];
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(saved)) subs = saved.filter((s) => s?.id && s.name && s.amount > 0); } catch { /* start empty */ }
@@ -58,8 +59,8 @@ function row(s) {
   const pick = (cut, label) => h('button', { type: 'button', 'aria-pressed': String(Boolean(s.cut) === cut), onclick: () => change(s, { cut }) }, label);
   const when = h('input', { type: 'date', 'aria-label': `When ${s.name} renews`, value: next || null, onchange: (e) => change(s, { next: e.target.value }) });
   return h('li', { class: s.cut ? 'cutting' : null },
-    h('b', { 'data-raw': true }, s.name), h('span', { class: 'num' }, `${money(s.amount, s.currency)} ${EACH[s.every]}`),
-    h('p', {}, h('span', {}, `${money(perYear(s), s.currency)} a year.`), ' ', next ? h('span', { class: left <= 3 && !s.cut ? 'soon' : null }, left === 0 ? 'Renews today.' : left === 1 ? 'Renews tomorrow.' : `Renews ${dateWords(next)}.`) : null),
+    h('b', { 'data-raw': true }, s.name), h('span', { class: 'num' }, h('span', { 'data-raw': true }, money(s.amount, s.currency)), ' ', h('small', {}, OFTEN[s.every])),
+    h('p', {}, h('span', {}, `It costs ${money(perYear(s), s.currency)} in a year.`), ' ', next ? h('span', { class: left <= 3 && !s.cut ? 'soon' : null }, h('span', {}, left === 0 ? 'It renews today.' : left === 1 ? 'It renews tomorrow.' : 'Next renewal:'), left > 1 ? h('span', { 'data-raw': true }, ` ${dateWords(next)}`) : null) : null),
     h('div', { class: 'sub-tools' }, h('div', { class: 'switch', role: 'group', 'aria-label': `Keep or cut ${s.name}` }, pick(false, 'Keep'), pick(true, 'Cut')),
       s.cut ? h('button', { class: 'quiet', type: 'button', onclick: (e) => cancelNote(s, e.currentTarget) }, 'Write the message')
         : next ? h('button', { class: 'quiet', type: 'button', onclick: () => remind(s, next) }, 'Remind me') : h('label', { class: 'renews' }, 'Renews', when),
@@ -71,8 +72,8 @@ function budget(cur, month) {
   const field = h('input', { inputmode: 'decimal', 'aria-label': `Monthly budget in ${cur}`, placeholder: 'Amount', value: limit ?? null });
   const parts = limit ? h('div', { class: 'two-ink', role: 'img', 'aria-label': `${Math.round(share * 100)}% of your budget` }, h('i', { style: `--w:${Math.min(1, bills / limit)}` }), h('i', { class: 'apps', style: `--w:${Math.min(1 - Math.min(1, bills / limit), month / limit)}` })) : null;
   return h('section', { class: `sub-budget${share > 1 ? ' over' : ''}` }, h('h3', {}, 'Monthly budget'),
-    limit ? h('p', {}, sum > limit ? `You’re ${money(sum - limit, cur)} over ${money(limit, cur)}.` : `${money(limit - sum, cur)} of ${money(limit, cur)} is left this month.`) : h('p', {}, 'Set one amount for the month. Bills and subscriptions both count towards it.'),
-    parts, limit ? h('p', { class: 'fine keys' }, h('span', {}, `Bills ${money(bills, cur)}`), h('span', { class: 'apps' }, `Subscriptions ${money(month, cur)}`)) : null,
+    limit ? h('p', {}, sum > limit ? `You are ${money(sum - limit, cur)} over your budget of ${money(limit, cur)}.` : `You have ${money(limit - sum, cur)} left this month, out of ${money(limit, cur)}.`) : h('p', {}, 'Set one amount for the month. Bills and subscriptions both count towards it.'),
+    parts, limit ? h('p', { class: 'fine keys' }, h('span', {}, `Bills: ${money(bills, cur)}`), h('span', { class: 'apps' }, `Subscriptions: ${money(month, cur)}`)) : null,
     h('form', { class: 'limit-form', onsubmit: (e) => {
       e.preventDefault();
       const v = field.value.trim() ? readNumber(field.value, digits(cur)) : 0;
@@ -135,9 +136,9 @@ function draw() {
   const rest = Object.entries(all).filter(([c]) => c !== cur), sorted = [...subs].sort((a, b) => (nextRenewal(a) || '9').localeCompare(nextRenewal(b) || '9'));
   $('subsBody').replaceChildren(...[
     h('h2', {}, 'Subscriptions and budget'),
-    subs.length ? h('div', { class: 'saved' }, h('div', { class: 'sum', 'data-raw': true }, money(t.month, cur)), h('p', {}, `a month, so ${money(t.year, cur)} a year.`), rest.length ? h('p', {}, `Also ${rest.map(([c, x]) => `${money(x.month, c)} a month`).join(', ')}.`) : null)
+    subs.length ? h('div', { class: 'saved' }, h('div', { class: 'sum', 'data-raw': true }, money(t.month, cur)), h('p', {}, `You pay this for subscriptions every month. In one year it adds up to ${money(t.year, cur)}.`), rest.length ? h('p', {}, `Every month you also pay ${rest.map(([c, x]) => money(x.month, c)).join(', ')}.`) : null)
       : h('p', { class: 'saved' }, 'Apps, streaming, cloud storage, the gym. Add them once and see what they cost in a year.'),
-    t.cut ? h('p', { class: 'cut-line' }, `Cut ${t.cut === 1 ? 'one' : t.cut} and keep ${money(t.cutYear, cur)} a year.`) : null,
+    t.cut ? h('p', { class: 'cut-line' }, t.cut === 1 ? `If you cancel it, you save ${money(t.cutYear, cur)} every year.` : `If you cancel these ${t.cut}, you save ${money(t.cutYear, cur)} every year.`) : null,
     adder(),
     subs.length ? h('ul', { class: 'subs' }, ...sorted.map(row)) : h('button', { class: 'plate white', type: 'button', onclick: () => openSubs(true) }, 'Show me an example'),
     subs.some((s) => s.example) ? h('p', { class: 'fine' }, 'These five are made up. They disappear when you add your own.') : null,

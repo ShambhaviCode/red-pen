@@ -57,7 +57,7 @@ export async function ring({ facts, lang, onState, onLine, onLevel, onEnd }) {
   env.work('call', 'agents;0');
   agent.waitForDisconnect().then(() => finish('done'));
   timer = setTimeout(() => finish('long'), LONGEST);
-  // Sound keeps coming between her sentences, so who is talking is judged by how loud it is.
-  watch = setInterval(() => { const now = Date.now() - spoke < 900 ? 'speaking' : 'listening'; if (now !== shown) onState(shown = now); }, 200);
+  // Sound keeps coming between her sentences, so who is talking is judged by how loud it is. She always speaks first.
+  watch = setInterval(() => { if (!spoke) return; const now = Date.now() - spoke < 900 ? 'speaking' : 'listening'; if (now !== shown) onState(shown = now); }, 200);
   return { hangUp: () => finish('you'), mute: (on) => (on ? agent.mute() : agent.unmute()) };
 }

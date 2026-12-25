@@ -137,7 +137,7 @@ async function call() {
   $('chatChips').hidden = true;
   const hint = h('p', { class: 'fine' });
   $('chatLog').append(hint);
-  t(`Asha will ask what went wrong. Say the amount, ${money(amount(d), d.bill.currency)}, and your reason. She pushes back, so stay with it.`).then((words) => { hint.textContent = words; });
+  t(`Let Asha greet you first. Then say the amount, ${money(amount(d), d.bill.currency)}, and your reason. She pushes back, so stay with it.`).then((words) => { hint.textContent = words; });
   const says = h('p', { 'aria-live': 'polite' }, SAYS.connecting), mute = h('button', { type: 'button', class: 'plate small', 'aria-pressed': 'false' }, 'Mute me'), end = h('button', { type: 'button', class: 'plate hang' }, 'Hang up');
   bar.classList.add('live');
   bar.replaceChildren(h('span', { class: 'wave', html: BARS, 'aria-hidden': 'true' }), says, mute, end);

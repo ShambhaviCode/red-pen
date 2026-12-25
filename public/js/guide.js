@@ -86,7 +86,7 @@ async function greet(aloud) {
 
 function paint() {
   const b = $('voice');
-  b.innerHTML = `${HORN}${on ? '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>'}</svg><span>${on ? 'Voice is on' : 'Voice is off'}</span>`;
+  b.innerHTML = `${HORN}${on ? '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>'}</svg><span>${on ? 'Voice: on' : 'Voice: off'}</span>`;
   b.setAttribute('aria-pressed', String(on));
 }
 

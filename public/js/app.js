@@ -571,7 +571,7 @@ function askBox() {
 
 // ---- Refunds, sharing and splitting ---------------------------------------------------------
 function payLine(off, full) {
-  const el = now.payLine ||= h('div', { class: 'pay-line' }, h('span', {}, 'You pay'), h('s', { 'data-raw': true }), h('b', { 'data-raw': true, 'aria-live': 'polite' }));
+  const el = now.payLine ||= h('div', { class: 'pay-line' }, h('span', {}, 'Amount to pay'), h('s', { 'data-raw': true }), h('b', { 'data-raw': true, 'aria-live': 'polite' }));
   el.children[1].textContent = off > 0 ? money(full) : '';
   roll(el.children[2], money(price()));
   return el;

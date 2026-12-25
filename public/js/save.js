@@ -22,7 +22,7 @@ export function compareBox(rival, mine, onPick) {
   if (rival.bill.currency !== cur) return h('p', { class: 'limit-line near' }, 'These two carts are in different currencies, so I can’t compare them.');
   const c = compare(rival, mine), win = c.cheaper && c[c.cheaper];
   const cart = (s, id) => h('dl', { class: `cart${win ? (c.cheaper === id ? ' wins' : ' loses') : ''}` }, h('dt', { class: 'shop', 'data-raw': true }, s.shop),
-    ...[['Items', s.items], ['Fees, tax and offers', s.extras], ['You pay', s.price]].map(([label, n], i) => h('div', {}, h('dt', {}, label), h('dd', { class: 'num' }, h('span', {}, money(n, cur), i === 2 && c.cheaper === id ? h('i', { class: 'loop', html: '<svg viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M236 12C176-2 62 2 24 28c-34 24 6 50 108 54 98 3 160-14 156-40C284 18 196 4 112 10"/></svg>' }) : null)))));
+    ...[['Items', s.items], ['Fees, tax and offers', s.extras], ['Amount to pay', s.price]].map(([label, n], i) => h('div', {}, h('dt', {}, label), h('dd', { class: 'num' }, h('span', {}, money(n, cur), i === 2 && c.cheaper === id ? h('i', { class: 'loop', html: '<svg viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M236 12C176-2 62 2 24 28c-34 24 6 50 108 54 98 3 160-14 156-40C284 18 196 4 112 10"/></svg>' }) : null)))));
   return h('section', { class: 'versus' },
     h('h3', {}, win ? h('span', { 'data-raw': true }, win.shop) : null, win ? ` is ${money(c.diff, cur)} cheaper` : 'Both carts cost the same'),
     h('div', { class: 'carts' }, cart(c.a, 'a'), cart(c.b, 'b')),

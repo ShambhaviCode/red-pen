@@ -5,12 +5,13 @@ const WHO = {
   m105b: 'Sarvam 105B', factory: 'Token Factory', prism: 'Sarvam Prism', docai: 'Document AI', dictate: 'Dictate', saaras: 'Saaras', translate: 'Sarvam Translate',
   bulbul: 'Bulbul', voice: 'Sarvam’s latest TTS model', studio: 'Content Studio', agents: 'Voice Agents',
 };
+// Whole sentences with a subject, so no language can mistake them for orders.
 const JOBS = {
-  'read factory': 'Read the picture of your bill.', 'read m105b': 'Read the text of your bill.', 'read prism': 'Decided what each extra charge really is.',
-  pdf: 'Read your PDF.', dictate: 'Wrote down the bill you said out loud.', words: 'Explained each problem in your language.', ui: 'Put this page in your language.',
-  say: 'Wrote your message.', 'subs m105b': 'Read your list of subscriptions.', 'subs factory': 'Read your screenshot of subscriptions.', 'ask saaras': 'Heard your question.', 'ask m105b': 'Answered your question.', 'ask factory': 'Answered your question.', verdict: 'Gave the pen’s opinion.',
-  speak: 'Spoke out loud.', hear: 'Heard you speak.', chat: 'Talked it over with you.', 'voicenote saaras': 'Checked you agreed to use your voice.', 'voicenote studio': 'Spoke your message in your own voice.',
-  dub: 'Put their voice note in your language.', call: 'Took your practice call.',
+  'read factory': 'It read the picture of your bill.', 'read m105b': 'It read the text of your bill.', 'read prism': 'It decided what each extra charge really is.',
+  pdf: 'It read your PDF.', dictate: 'It wrote down what you said.', words: 'It explained each problem in your language.', ui: 'It translated this page.',
+  say: 'It wrote your message.', 'subs m105b': 'It read your list of subscriptions.', 'subs factory': 'It read your screenshot of subscriptions.', 'ask saaras': 'It heard your question.', 'ask m105b': 'It answered your question.', 'ask factory': 'It answered your question.', verdict: 'It gave the pen’s opinion.',
+  speak: 'It spoke the words out loud.', hear: 'It heard you speak.', chat: 'It talked with you.', 'voicenote saaras': 'It checked that you agreed to use your voice.', 'voicenote studio': 'It spoke your message in your own voice.',
+  dub: 'It translated their voice note.', call: 'It took your practice call.',
 };
 const rows = new Map();
 let foot = '';
@@ -21,7 +22,7 @@ export const crew = h('details', { class: 'crew' }, h('summary', {}, h('b', {}, 
 const row = (name, jobs, ms) => h('li', {}, h('b', { 'data-raw': true }, name), h('span', { class: 'crew-time', 'data-raw': true }, ms > 0 ? `${Math.max(0.1, ms / 1000).toFixed(1)} s` : ''), ...jobs.map((j) => h('small', {}, j)));
 function paint(fresh) {
   names.textContent = ['Plain code', ...[...rows.keys()].map((k) => WHO[k])].join(', ');
-  list.replaceChildren(row('Plain code', ['Did every sum, and matched the local rules. No AI touches the maths.']), ...[...rows].map(([k, r]) => {
+  list.replaceChildren(row('Plain code', ['It did every sum and matched the local rules. No AI touches the maths.']), ...[...rows].map(([k, r]) => {
     const li = row(WHO[k], [...r.jobs], r.ms);
     if (k === fresh) li.className = 'fresh';
     return li;

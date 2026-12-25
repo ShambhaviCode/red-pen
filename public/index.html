@@ -15,8 +15,9 @@
 <header class="sign">
   <button class="logo" id="home" aria-label="Red Pen, back to the front">Red Pen</button>
   <div class="sign-tools">
+    <button class="plate small voice" id="voice" aria-label="The pen’s voice"></button>
     <button class="plate small" id="place" aria-label="Change country and language"></button>
-    <button class="plate small" id="openSpike">My savings <span id="spikeCount" class="num"></span></button>
+    <button class="plate small" id="openSpike" aria-label="My savings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v5M12 17v3M5 21h14M5 7h14v10l-2.3-1.6L14.300 17 12 15.400 9.700 17l-2.400-1.600L5 17z"/></svg><b>My savings</b> <span id="spikeCount" class="num"></span></button>
   </div>
 </header>
 
@@ -54,6 +55,7 @@
   <section class="side" id="side" aria-live="polite"></section>
 </main>
 
+<form class="ask-bar" id="askBar"><input id="askText" type="text" maxlength="500" placeholder="Ask the pen anything" aria-label="Ask the pen anything" autocomplete="off"><button class="mic" id="askMic" type="button" aria-label="Speak instead"></button><button class="plate small">Ask</button></form>
 <button class="ask-pen" id="askPen" aria-label="Ask the pen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>Ask the pen</span></button>
 
 <dialog id="world" class="sheet wide">

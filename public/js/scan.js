@@ -23,7 +23,12 @@ export function scan(text, country) {
 
   for (const line of lines) {
     const date = line.match(DATE);
-    if (date) { bill.date ||= date[0]; continue; }
+    if (date) { // "Tiffin Rocket, order 24 Dec 2026" names the shop too
+      bill.date ||= date[0];
+      const before = line.slice(0, date.index).replace(/(?:[\s,:|#-]|\b(?:order(?:ed)?|invoice|bill|receipt|date|on|placed)\b)+$/i, '').trim();
+      if (/\p{L}{2}/u.test(before)) bill.shop ||= before.slice(0, 60);
+      continue;
+    }
     const m = SKIP.test(line) && !TOTAL.test(line) ? null : line.match(last), amount = m ? num(m[4]) : null;
     let name = m?.[1] || '';
     if (amount === null || !/\p{L}/u.test(name) || (/^\d{7,}$/.test(m[4]))) { if (!bill.shop && /\p{L}{2}/u.test(line) && !m) bill.shop = (line.match(/\b(?:order|bill|receipt) (?:from|with|at) (.+?)(?= is\b| has\b| was\b|[!.,]|$)/i)?.[1] || line).slice(0, 60); continue; }

@@ -59,7 +59,7 @@ function row(s) {
   const pick = (cut, label) => h('button', { type: 'button', 'aria-pressed': String(Boolean(s.cut) === cut), onclick: () => change(s, { cut }) }, label);
   const when = h('input', { type: 'date', 'aria-label': `When ${s.name} renews`, value: next || null, onchange: (e) => change(s, { next: e.target.value }) });
   return h('li', { class: s.cut ? 'cutting' : null },
-    h('b', { 'data-raw': true }, s.name), h('span', { class: 'num' }, h('span', { 'data-raw': true }, money(s.amount, s.currency)), ' ', h('small', {}, OFTEN[s.every])),
+    h('b', { 'data-raw': true }, s.name), h('span', { class: 'cost' }, h('span', { 'data-raw': true }, money(s.amount, s.currency)), ' ', h('small', {}, OFTEN[s.every])),
     h('p', {}, h('span', {}, `It costs ${money(perYear(s), s.currency)} in a year.`), ' ', next ? h('span', { class: left <= 3 && !s.cut ? 'soon' : null }, h('span', {}, left === 0 ? 'It renews today.' : left === 1 ? 'It renews tomorrow.' : 'Next renewal:'), left > 1 ? h('span', { 'data-raw': true }, ` ${dateWords(next)}`) : null) : null),
     h('div', { class: 'sub-tools' }, h('div', { class: 'switch', role: 'group', 'aria-label': `Keep or cut ${s.name}` }, pick(false, 'Keep'), pick(true, 'Cut')),
       s.cut ? h('button', { class: 'quiet', type: 'button', onclick: (e) => cancelNote(s, e.currentTarget) }, 'Write the message')

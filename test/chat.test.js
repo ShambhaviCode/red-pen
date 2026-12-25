@@ -32,10 +32,12 @@ test('the chat can run the site, but only with actions it knows', async () => {
 test('the greeting is cached for everyone, one per language', async () => {
   const { GET } = await import('../routes/hello.js');
   const r = await GET(new Request('http://app/api/hello?lang=ta')), d = await r.json();
-  assert.match(r.headers.get('Cache-Control'), /s-maxage/);
-  assert.match(d.text, /^«Hi, I’m Red Pen/);
+  assert.match(r.headers.get('CDN-Cache-Control'), /s-maxage/);
+  assert.match(d.text, /^வணக்கம், நான் Red Pen/);
   assert.ok(d.audio);
-  assert.equal((await (await GET(new Request('http://app/api/hello?lang=fr'))).json()).audio, null);
+  const fr = await (await GET(new Request('http://app/api/hello?lang=fr'))).json();
+  assert.match(fr.text, /^«Hi, I’m Red Pen/);
+  assert.equal(fr.audio, null);
 });
 test('the interface translates to any language, and amounts survive', async () => {
   assert.deepEqual((await run('ui', { language: 'sw', lines: ['Copy', 'Plus {0} of tax', 'I’ll help'] }))[1].lines, ['«Copy»', '«Plus {0} of tax»', '«I’ll help»']);
@@ -49,10 +51,15 @@ test('a line the model skips is asked for again, and never shifts the others', a
   // Sarvam Translate steps in for Indian languages.
   assert.deepEqual((await run('ui', { language: 'ta', lines: ['Forget me', 'Pay'] }))[1].lines, ['[ta-IN] Forget me', '«Pay»']);
 });
+test('brackets only stay in a line that came with them', async () => {
+  assert.deepEqual((await run('ui', { language: 'es', lines: ['Bracket me', 'Show me the [bill].'] }))[1].lines, ['«Bracket me»', '«Show me the [bill].»']);
+  await run('ui', { language: 'pt', lines: ['Pay'] });
+  assert.doesNotMatch(last('/v2/chat/completions').body.messages[0].content, /square brackets/);
+});
 test('a long page is translated in groups of 25', async () => {
   const lines = Array.from({ length: 60 }, (_, i) => `Label ${'abcdefghij'[i % 10]}${'abcdef'[Math.floor(i / 10)]}`), from = seen.length;
   assert.deepEqual((await run('ui', { language: 'fr', lines }))[1].lines, lines.map((l) => `«${l}»`));
-  assert.deepEqual(seen.slice(from).map((x) => JSON.parse(x.body.messages[1].content).length), [25, 25, 10]);
+  assert.deepEqual(seen.slice(from).map((x) => JSON.parse(x.body.messages[1].content).length).sort(), [10, 25, 25]); // sent together, so they arrive in any order
 });
 test('a voice is only cloned after its owner reads the consent sentence', async () => {
   assert.ok(agrees(CONSENT) && !agrees('Hello, this is a nice voice') && !agrees(''));

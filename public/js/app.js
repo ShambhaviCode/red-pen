@@ -4,6 +4,7 @@ import { drawCard, confetti } from './card.js';
 import { SAMPLES } from './samples.js';
 import { mark, clear, stop } from './pen.js';
 import { rosette } from './rosette.js';
+import { mountPen } from './bigpen.js';
 import { everyday } from './everyday.js';
 import { record, micProblem, say, hush } from './voice.js';
 import { $, h, env, api, toast, nudge, reveal, still, wait, alertUser, money as inCurrency, MIC, BARS } from './kit.js';
@@ -35,7 +36,7 @@ let now = null;       // { id, bill, sample, photo, flags, extraTax, words: {}, 
 let stopMic = null;
 let stage = 'before';  // before: not paid yet, so things can still be taken off. paid: get it back.
 let rival = null;      // the first of two carts being compared
-let pen3d = null;
+let bigPen = null;
 
 const money = (n, cur = now.bill.currency) => inCurrency(n, cur);
 
@@ -48,7 +49,7 @@ function view(name) {
   const home = name === 'home';
   $('counter').inert = home;
   $('shutter').inert = !home;
-  pen3d?.awake(home);
+  bigPen?.awake(home);
   scrollTo(0, 0);
 }
 
@@ -980,10 +981,9 @@ addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])]
   const text = e.clipboardData?.getData('text/plain')?.trim();
   if (text?.length > 20 && document.body.dataset.view === 'home' && !e.target.closest?.('input,textarea')) openText(text.slice(0, 9000));
 });
-// The 3D pen loads after everything else and is a bonus: without WebGL the page works the same.
-Promise.all([import('./pen3d.js'), document.fonts.load('40px Anek')]).then(([{ mountPen }]) => {
-  pen3d = mountPen($('shutter'), $('pen3d'), $('inkLayer'), () => $('shutter').querySelector('.ring'));
-  pen3d.awake(document.body.dataset.view === 'home');
+mountPen($('shutter'), $('pen3d'), $('inkLayer'), () => $('shutter').querySelector('.ring')).then((pen) => {
+  bigPen = pen;
+  bigPen.awake(document.body.dataset.view === 'home');
 }).catch(() => { $('pen3d').hidden = true; });
 let resized;
 addEventListener('resize', () => {

@@ -74,6 +74,25 @@ export function guessType(name, online = false) {
   return TYPES.find(([, re]) => re.test(name))?.[0] || 'other';
 }
 
+/** Bills often print an extra among the things you bought. This moves it to the charges, where it gets questioned. */
+export function extrasApart(bill) {
+  const extra = (i) => {
+    if (VAS.test(i.name) || /misc|sundr/i.test(i.name)) return true;
+    if (/\b(?:platform|convenience|handling|processing|booking|service|surge|destination|resort) (?:fee|charge)s?\b|\bdonation\b/i.test(i.name)) return true;
+    if (bill.kind === 'travel' && TIP.test(i.name)) return true;
+    return ['food', 'shopping', 'travel', 'tickets'].includes(bill.kind) && /member(?:ship)?\b|insurance|(?:refund|order|purchase) protection/i.test(i.name);
+  };
+  const moved = bill.items.filter(extra);
+  if (!moved.length || moved.length === bill.items.length) return bill;
+  const all = sum(bill.items.map((i) => i.amount)), gone = sum(moved.map((i) => i.amount));
+  return {
+    ...bill, items: bill.items.filter((i) => !moved.includes(i)),
+    charges: [...moved.map((i) => ({ name: i.name, percent: null, amount: i.amount })), ...bill.charges],
+    // A subtotal that counted them no longer does.
+    subtotal: bill.subtotal !== null && Math.abs(bill.subtotal - all) < 0.02 ? roundTo(bill.subtotal - gone, 3) : bill.subtotal,
+  };
+}
+
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const key = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 

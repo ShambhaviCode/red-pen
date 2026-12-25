@@ -28,7 +28,7 @@
     <div class="switch stage" id="stage" role="group" aria-label="Have you paid?"><button type="button" data-stage="before" aria-pressed="true">Not paid yet</button><button type="button" data-stage="paid" aria-pressed="false">Already paid</button></div>
     <p class="rival-note" id="rivalNote" hidden></p>
     <div class="row-buttons">
-      <button class="plate big wet" id="shoot">Add a bill<span class="drips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+      <button class="plate big add" id="shoot"><svg class="slip-pic" viewBox="0 0 54 74" aria-hidden="true"><path d="M4 3h46v64l-5.700-4.500L38.500 67l-5.750-4.500L27 67l-5.750-4.500L15.500 67l-5.750-4.500L4 67z" fill="#fff" stroke="#16213e" stroke-width="3" stroke-linejoin="round"/><path d="M12 16h18M12 26h12M12 36h18M36 16h6M36 26h6M36 36h6" stroke="#16213e" stroke-width="2.600" stroke-linecap="round"/><path d="M40 20.500c-9-2-29-1.500-31 4.500s8 7.500 19 7 17-4 16-8-5-5-10-5.500" fill="none" stroke="#d61f3b" stroke-width="3" stroke-linecap="round"/><path d="M12 48h30" stroke="#16213e" stroke-width="4" stroke-linecap="round"/></svg><span><b>Add a bill</b> <small>Photo, screenshot or PDF</small></span></button>
       <button class="plate white" id="pasteText">Paste the text</button>
     </div>
     <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
@@ -99,6 +99,22 @@
     </div>
   </form>
 </dialog>
+
+<dialog id="add" class="sheet add-sheet">
+  <form method="dialog"><button class="plate small">Close</button></form>
+  <h2>Add a bill</h2>
+  <div id="addWays">
+    <button type="button" class="slot" id="slot"><svg class="slip-pic" viewBox="0 0 54 74" aria-hidden="true"><path d="M4 3h46v64l-5.700-4.500L38.500 67l-5.750-4.500L27 67l-5.750-4.500L15.500 67l-5.750-4.500L4 67z" fill="#fff" stroke="#16213e" stroke-width="3" stroke-linejoin="round"/><path d="M12 16h18M12 26h12M12 36h18M36 16h6M36 26h6M36 36h6" stroke="#16213e" stroke-width="2.600" stroke-linecap="round"/><path d="M40 20.500c-9-2-29-1.500-31 4.500s8 7.500 19 7 17-4 16-8-5-5-10-5.500" fill="none" stroke="#d61f3b" stroke-width="3" stroke-linecap="round"/><path d="M12 48h30" stroke="#16213e" stroke-width="4" stroke-linecap="round"/></svg><b class="mouse">Drop your bill here</b><b class="finger">Choose your bill</b><span>Photos, screenshots or a PDF. Up to 20 at once.</span></button>
+    <div class="ways">
+      <button type="button" id="snap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.300" r="3.600"/></svg><b>Take a photo</b></button>
+      <button type="button" id="clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM9 5.500H6v15h12v-15h-3M9 12h6M9 16h4"/></svg><b>Paste a copy</b></button>
+      <button type="button" id="typeIt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4.500h16V7M12 4.500v15M9 19.500h6"/></svg><b>Type the text</b></button>
+      <button type="button" id="tellIt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg><b>Say it out loud</b></button>
+    </div>
+  </div>
+  <div class="camera" id="camera" hidden><video id="eye" playsinline muted></video><div class="row-buttons"><button type="button" class="plate" id="shutterButton">Take the photo</button><button type="button" class="quiet" id="noCamera">Go back</button></div></div>
+</dialog>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
 
 <dialog id="textBox" class="sheet">
   <form method="dialog" id="textForm">

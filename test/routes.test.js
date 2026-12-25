@@ -5,7 +5,7 @@ import { fakeSarvam } from './fake-sarvam.js';
 const seen = [];
 const server = fakeSarvam(seen);
 const post = (body) => new Request('http://app/api', body instanceof FormData ? { method: 'POST', body } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-const run = async (name, body) => { const { POST } = await import(`../api/${name}.js`); const r = await POST(post(body)); return [r.status, await r.json()]; };
+const run = async (name, body) => { const { POST } = await import(`../routes/${name}.js`); const r = await POST(post(body)); return [r.status, await r.json()]; };
 const last = (path) => seen.findLast((s) => s.path === path);
 
 before(async () => {
@@ -61,13 +61,13 @@ test('nothing public names an unreleased model or links to its guide', async () 
   assert.deepEqual(hits, []);
 });
 test('a PDF is read by Document AI, in reading order', async () => {
-  const { POST } = await import('../api/pdf.js');
+  const { POST } = await import('../routes/pdf.js');
   const r = await POST(new Request('http://app/api/pdf?language=es', { method: 'POST', body: '%PDF-1.7 test' }));
   assert.deepEqual(await r.json(), { text: 'Tacos | 85\nTotal 166.75' });
   assert.equal((await POST(new Request('http://app/api/pdf', { method: 'POST', body: 'hello there' }))).status, 400);
 });
 test('a spoken bill goes through Dictate', async () => {
-  const { POST } = await import('../api/dictate.js');
+  const { POST } = await import('../routes/dictate.js');
   const r = await POST(new Request('http://app/api/dictate', { method: 'POST', headers: { 'Content-Type': 'audio/webm' }, body: new Uint8Array(2000) }));
   assert.match((await r.json()).text, /Tacos/);
 });

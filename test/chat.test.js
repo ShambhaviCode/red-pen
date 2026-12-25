@@ -1,10 +1,10 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeSarvam } from './fake-sarvam.js';
-import { agrees, CONSENT } from '../api/voicenote.js';
+import { agrees, CONSENT } from '../routes/voicenote.js';
 
 const seen = [], server = fakeSarvam(seen);
-const run = async (name, body) => { const { POST } = await import(`../api/${name}.js`); const r = await POST(new Request('http://app', body instanceof FormData ? { method: 'POST', body } : { method: 'POST', body: JSON.stringify(body) })); return [r.status, await r.json()]; };
+const run = async (name, body) => { const { POST } = await import(`../routes/${name}.js`); const r = await POST(new Request('http://app', body instanceof FormData ? { method: 'POST', body } : { method: 'POST', body: JSON.stringify(body) })); return [r.status, await r.json()]; };
 const last = (path) => seen.findLast((s) => s.path === path);
 before(async () => { await new Promise((r) => server.listen(0, r)); Object.assign(process.env, { SARVAM_BASE_URL: `http://localhost:${server.address().port}`, SARVAM_API_KEY: 'test-key' }); });
 after(() => server.close());

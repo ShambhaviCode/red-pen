@@ -7,8 +7,8 @@ let reply = { status: 200, body: { url: 'wss://apps.example/call?token=once', re
 const sarvam = createServer((req, res) => { seen.push({ url: req.url, key: req.headers['x-api-key'] }); res.writeHead(reply.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(reply.body)); });
 await new Promise((r) => sarvam.listen(0, r));
 Object.assign(process.env, { SARVAM_API_KEY: 'secret-key', SARVAM_AGENTS_URL: `http://localhost:${sarvam.address().port}`, SARVAM_ORG_ID: 'org-1', SARVAM_WORKSPACE_ID: 'space-1', SARVAM_AGENT_ID: 'Asha-1a2b', MAX_VOICE_CALLS_PER_DAY: '4' });
-const { GET } = await import('../api/call.js');
-const health = (await import('../api/health.js')).GET;
+const { GET } = await import('../routes/call.js');
+const health = (await import('../routes/health.js')).GET;
 const ask = (query = '') => GET(new Request(`http://localhost/api/call?for=${query}`));
 test.after(() => sarvam.close());
 

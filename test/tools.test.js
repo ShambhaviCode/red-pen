@@ -8,7 +8,7 @@ before(async () => { await new Promise((r) => server.listen(0, r)); process.env.
 after(() => server.close());
 
 test('a voice note is dubbed without the key leaving the API or the voice being copied', async () => {
-  const { POST, GET } = await import('../api/dub.js');
+  const { POST, GET } = await import('../routes/dub.js');
   const form = new FormData(); form.set('clip', new File([new Uint8Array(5000)], 'note.ogg', { type: 'audio/ogg' })); form.set('language', 'od');
   const { id } = await (await POST(new Request('http://app/api/dub', { method: 'POST', body: form }))).json();
   assert.equal(id, 'dub-1');
@@ -22,13 +22,13 @@ test('a voice note is dubbed without the key leaving the API or the voice being 
   assert.equal(done.words, 'We will send back 99 rupees within five days.');
 });
 test('dubbing turns away the wrong files', async () => {
-  const { POST, GET } = await import('../api/dub.js');
+  const { POST, GET } = await import('../routes/dub.js');
   const form = new FormData(); form.set('clip', new File(['hello'], 'a.txt', { type: 'text/plain' }));
   assert.equal((await POST(new Request('http://app/api/dub', { method: 'POST', body: form }))).status, 400);
   assert.equal((await GET(new Request('http://app/api/dub?id=../x'))).status, 400);
 });
 
-const rpc = async (method, params, id = 1) => { const { POST } = await import('../api/mcp.js'); const r = await POST(new Request('http://app/api/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params }) })); return r.status === 202 ? null : (await r.json()); };
+const rpc = async (method, params, id = 1) => { const { POST } = await import('../routes/mcp.js'); const r = await POST(new Request('http://app/api/mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', ...(id === null ? {} : { id }), method, params }) })); return r.status === 202 ? null : (await r.json()); };
 test('an agent can connect and see the tools', async () => {
   assert.equal((await rpc('initialize', { protocolVersion: '2025-06-18' })).result.protocolVersion, '2025-06-18');
   assert.equal(await rpc('notifications/initialized', {}, null), null);

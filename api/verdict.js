@@ -8,7 +8,7 @@ export const POST = route(async (request) => {
   const input = await body(request, 20_000);
   const lang = code(input.language);
   const points = (Array.isArray(input.points) ? input.points : []).slice(0, 8).map((p) => text(p, 400)).filter(Boolean);
-  const mood = { found: 'You just marked these problems on the bill.', clean: 'You checked everything and the bill is right.', refunded: 'The customer just got this money back. Celebrate with them.' }[input.moment];
+  const mood = { found: 'You just marked these problems on the bill.', before: 'You just marked these on an order the customer has NOT paid for yet. Tell them to take these off before paying.', kept: 'The customer took these off before paying, so the money never left them. Celebrate with them.', clean: 'You checked everything and the bill is right.', refunded: 'The customer just got this money back. Celebrate with them.' }[input.moment];
   if (!mood) throw new AppError(400, 'There is nothing to react to.');
   const script = tidy(await chat({
     model: writer(lang), temperature: 0.8, maxTokens: 260,

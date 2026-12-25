@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Red Pen: save money on every bill</title>
 <meta name="description" content="Drop in any cart or bill. Red Pen finds what you shouldn’t pay, helps you take it off before you pay, or gets it back after.">
-<meta name="theme-color" content="#ffc71f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffc71f'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='8' fill='none' stroke='%23d61f3b' stroke-width='3.5' transform='rotate(-14 16 16)'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#0b3a2f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3a2f'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='8' fill='none' stroke='%23ff5166' stroke-width='3' transform='rotate(-14 16 16)'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-view="home">
 
 <header class="sign">
-  <button class="logo" id="home" aria-label="Red Pen, back to the front">Red Pen</button>
+  <button class="logo" id="home" aria-label="Red Pen, back to the front"><svg viewBox="0 0 34 26" aria-hidden="true"><path pathLength="1" d="M27 5C20 1 8 2 4 9c-4 8 5 14 15 13 9-1 14-7 11-12C27 5 17 2 9 5"/></svg><span>Red Pen</span></button>
   <div class="sign-tools">
     <button class="plate small voice" id="voice" aria-label="The pen’s voice"></button>
     <button class="plate small" id="place" aria-label="Change country and language"></button>
@@ -22,22 +22,41 @@
 </header>
 
 <section class="shutter" id="shutter" aria-label="Start">
+  <div class="backdrop" aria-hidden="true"><div class="rosette" id="rosette"></div></div>
   <div class="painted">
+    <div class="hero">
     <h1 data-raw>Show me<br>the <span class="ring">bill.<svg viewBox="0 0 300 170" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M236 26C176 2 62 8 24 56c-34 44 6 92 108 98 98 6 160-26 156-74C284 34 196 10 112 20"/></svg></span></h1>
-    <p class="lead">I find the money you shouldn’t pay. Show me before you pay and you keep it. Already paid? I’ll help you get it back.</p>
+    <p class="lead">Red Pen reads any bill, recalculates every line and questions every fee added on top. Take it off before you pay, or claim it back after.</p>
     <div class="switch stage" id="stage" role="group" aria-label="Have you paid?"><button type="button" data-stage="before" aria-pressed="true">Not paid yet</button><button type="button" data-stage="paid" aria-pressed="false">Already paid</button></div>
     <p class="rival-note" id="rivalNote" hidden></p>
     <div class="row-buttons">
-      <button class="plate big add" id="shoot"><svg class="slip-pic" viewBox="0 0 54 74" aria-hidden="true"><path d="M4 3h46v64l-5.700-4.500L38.500 67l-5.750-4.500L27 67l-5.750-4.500L15.500 67l-5.750-4.500L4 67z" fill="#fff" stroke="#16213e" stroke-width="3" stroke-linejoin="round"/><path d="M12 16h18M12 26h12M12 36h18M36 16h6M36 26h6M36 36h6" stroke="#16213e" stroke-width="2.600" stroke-linecap="round"/><path d="M40 20.500c-9-2-29-1.500-31 4.500s8 7.500 19 7 17-4 16-8-5-5-10-5.500" fill="none" stroke="#d61f3b" stroke-width="3" stroke-linecap="round"/><path d="M12 48h30" stroke="#16213e" stroke-width="4" stroke-linecap="round"/></svg><span><b>Add a bill</b> <small>Photo, screenshot or PDF</small></span></button>
+      <button class="plate big add" id="shoot"><svg class="slip-pic" viewBox="0 0 32 44" aria-hidden="true"><path d="M2 1.500h28v40l-3.500-2.700-3.500 2.700-3.500-2.700-3.500 2.700-3.500-2.700-3.500 2.700-3.500-2.700L2 41.500z" fill="#fff" stroke="#10251f" stroke-width="1.500" stroke-linejoin="round"/><path d="M7 10h9M7 17h7M7 24h9M22 10h3M22 17h3M22 24h3" stroke="#10251f" stroke-width="1.500" stroke-linecap="round"/><ellipse cx="16" cy="17.200" rx="12.500" ry="4.800" fill="none" stroke="#c4122f" stroke-width="1.800" transform="rotate(-4 16 17)"/></svg><span><b>Add a bill</b> <small>Photo, screenshot or PDF</small></span></button>
       <button class="plate white" id="pasteText">Paste the text</button>
     </div>
     <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
-    <div class="posters" role="group" aria-label="Try a sample order">
-      <button class="poster" data-sample="mumbai"><b>Food order</b><small>Mumbai</small><span>₹1,071.15</span><i>Try this one</i></button>
-      <button class="poster" data-sample="berlin"><b>World food</b><small>Berlin</small><span>€81.18</span><i>Try this one</i></button>
-      <button class="poster" data-sample="london"><b>Gig tickets</b><small>London</small><span>£108.83</span><i>Try this one</i></button>
-      <button class="poster" data-sample="newyork"><b>Hotel stay</b><small>New York</small><span>$833.09</span><i>Try this one</i></button>
+      <p class="proof" id="proof"></p>
     </div>
+    <section class="everyday" aria-labelledby="everydayTitle">
+      <header><h2 id="everydayTitle">Where bills hide money</h2><p>Open one and watch it being checked.</p></header>
+      <div class="cols" aria-hidden="true"><span>The bill</span><span>What hides in it</span><span>Worth asking about</span></div>
+      <ul id="everyday"></ul>
+      <p class="and">Rent, repairs, school, gym and courier bills work too, in any currency. Add a photo and see.</p>
+    </section>
+    <section class="how" aria-labelledby="howTitle">
+      <h2 id="howTitle">How it saves you money</h2>
+      <div class="worked">
+        <dl id="worked"></dl>
+        <div><h3>One phone bill, corrected</h3><p id="yearly"></p><button class="plate white" id="openWorked">Open this bill</button></div>
+      </div>
+      <ol class="steps">
+        <li><b>Reads it</b><p>A photo, PDF, pasted text or your voice becomes a list of items, fees and taxes.</p><small data-raw>Token Factory, Document AI, Saaras</small></li>
+        <li><b>Recalculates it</b><p>Quantity times price, percentages, tax on wrong amounts, repeated lines, the price printed on the pack. This is plain code, so the sums are never an AI’s guess.</p><small>Plain code</small></li>
+        <li><b>Questions the extras</b><p>Every fee, tip and add-on is sorted by type and checked against consumer rules where your country has them, with a link to the source.</p><small data-raw>Sarvam Prism</small></li>
+        <li><b>Gets it off the bill</b><p>Before you pay, it tells you what to untick. After you’ve paid, it writes the refund message in your language and reads it out loud.</p><small data-raw>Sarvam 105B, Sarvam Translate, Bulbul</small></li>
+        <li><b>Stops the next one</b><p>It adds up your fees over time, spots charges that repeat, and warns you when an order would break your monthly limit.</p><small>Saved in this browser only</small></li>
+      </ol>
+      <p class="and">Free, with nothing to install and no account.</p>
+    </section>
   </div>
   <svg class="ink" id="inkLayer" aria-hidden="true"></svg>
   <canvas class="pen3d" id="pen3d" aria-hidden="true"></canvas>
@@ -104,7 +123,7 @@
   <form method="dialog"><button class="plate small">Close</button></form>
   <h2>Add a bill</h2>
   <div id="addWays">
-    <button type="button" class="slot" id="slot"><svg class="slip-pic" viewBox="0 0 54 74" aria-hidden="true"><path d="M4 3h46v64l-5.700-4.500L38.500 67l-5.750-4.500L27 67l-5.750-4.500L15.500 67l-5.750-4.500L4 67z" fill="#fff" stroke="#16213e" stroke-width="3" stroke-linejoin="round"/><path d="M12 16h18M12 26h12M12 36h18M36 16h6M36 26h6M36 36h6" stroke="#16213e" stroke-width="2.600" stroke-linecap="round"/><path d="M40 20.500c-9-2-29-1.500-31 4.500s8 7.500 19 7 17-4 16-8-5-5-10-5.500" fill="none" stroke="#d61f3b" stroke-width="3" stroke-linecap="round"/><path d="M12 48h30" stroke="#16213e" stroke-width="4" stroke-linecap="round"/></svg><b class="mouse">Drop your bill here</b><b class="finger">Choose your bill</b><span>Photos, screenshots or a PDF. Up to 20 at once.</span></button>
+    <button type="button" class="slot" id="slot"><svg class="slip-pic" viewBox="0 0 32 44" aria-hidden="true"><path d="M2 1.500h28v40l-3.500-2.700-3.500 2.700-3.500-2.700-3.500 2.700-3.500-2.700-3.500 2.700-3.500-2.700L2 41.500z" fill="#fff" stroke="#10251f" stroke-width="1.500" stroke-linejoin="round"/><path d="M7 10h9M7 17h7M7 24h9M22 10h3M22 17h3M22 24h3" stroke="#10251f" stroke-width="1.500" stroke-linecap="round"/><ellipse cx="16" cy="17.200" rx="12.500" ry="4.800" fill="none" stroke="#c4122f" stroke-width="1.800" transform="rotate(-4 16 17)"/></svg><b class="mouse">Drop your bill here</b><b class="finger">Choose your bill</b><span>Photos, screenshots or a PDF. Up to 20 at once.</span></button>
     <div class="ways">
       <button type="button" id="snap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.300" r="3.600"/></svg><b>Take a photo</b></button>
       <button type="button" id="clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM9 5.500H6v15h12v-15h-3M9 12h6M9 16h4"/></svg><b>Paste a copy</b></button>

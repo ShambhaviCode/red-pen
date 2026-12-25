@@ -7,6 +7,9 @@ const BILL = {
   charges: [{ name: 'Cargo por atención', percent: 15, amount: 21.75 }], subtotal: 145, total: 166.75,
 };
 
+// Half a second of a real tone, so players have something to play.
+export const BEEP = 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//NYwAAAAAAAAAAAAEluZm8AAAAPAAAAEAAABTQAMDAwMDAwPj4+Pj4+TExMTExMWVlZWVlZZ2dnZ2dnZ3V1dXV1dYODg4ODg5GRkZGRkZ+fn5+fn5+srKysrKy6urq6urrIyMjIyMjW1tbW1tbW5OTk5OTk8vLy8vLy////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCgAAAAAAAAAU08Qj2CgAAAAAAAAAAAAAA//MoxAALwALNv0EYAqkAZLh/+AAD4Pg+D58EIPg+CDjkuD4Pg/wQdg+f/5QP8HDmIAf1g4cyAP8CO5/oaUoF//4NAE9feP39//MoxAwQMOaIAZuQADCi84RmBhkcYogUUPHFQHyDeEPhAcYt6ADqHcxAhzhzij/kVIqZF4vf+iiYiI99YKiI9/BV///7kadq//MoxAYOaHY4Ad4QAG5AXCMAUCYBA1GBsC6YWA8ppwDDG/6QMYr4uhhzBXmEkJGFwdTAuAFR9ep+rUyKu////0qld5dpf0Kg//MoxAcNYGowAAe2LAgIATMAMC4wFgbzBZFuMmryg1QR5jBGBdMdBDhrMys1BSMiK06Kzwxv//////6q///9yh+3tYSIgIYB//MoxAwOmG4sAOf4gA2YUHRjlDmlM8YaChKGN6BGRgZ4FqZnNJqaAGOSIBiegY09+JfSAn////0f/r2V///9yRsrSlLiYFHi//MoxAwOcG4sAN+4gLDFwBY5+QoapoTx2mAfGI2C+ZFQZhDUBdEEgTVSbDJJuoGXf//////s/////6H///3TP6zpIYtyCQUY//MoxA0MsGo0AOe2gBBCYbKxmCVmULkyauwxpgrgfGECZtN4Y8bAoxTWcWLWR7P///+9///9U8UgZmSHMKA4wKKzDhmMs0ky//MoxBULsG40AOe2gRDW00dRvzCECENGQDgZ0yYjDjRSbyReWWwx///9R96HRZKi2HDgCSzUhI9FXNJw6M52QjTD2BgMgHIx//MoxCENGG4wAN+4gC28AHMUBS23oj8xXD3////R//0K///9UrtM5SFLhAADmCQ0YkJpnOJGXBd0bHItRg4AWgUgNc2zGUEB//MoxCcLkG40AOe2gRUnS40VtcpqsSN+WQpOCMAsEARGAaCyYGwlBix4aGYIMgYLoN5t1p8MRoRg0rW5C5y3YCP////T//21//MoxDMMmG44AAe0LP///cxH488yvAwHMUADORc5hoM3dIw3agnjC5BPMYlMxNDgCTguAW4ROYrgg///////9ar///3WhlrS//MoxDsMyGo4AN+4gKZCSWWMIDzIzY3DVMsuWM2BhGzBzASICU0PUMMPAMKrqd2XWep////6Kv///C7DbX05EVBIAAwGQQTB//MoxEIMEG44AN+2gBwaTDdExMSKRUweQ0wuAAAgLAgFcwEACzAUAKRQYJQ08+HeYBIIH//C1gyBfXl7/hgLMDhMcLZkw8GB//MoxEwM8HZAAV4YAIRHDCOWEEZtGIWLh4T4QKxk0AFIwDwwFgH+KAGqMmQP/yOIgTBiT//5TMicMDEn//86kaHETdv+kIAM//MoxFMYEXKAK5ygAJhD/8BhsEgGGwz//3JqBuXcNRIlTmgEArIgFFjqkjppEiRJBRoUNig2IK4KdCG4i+grgp2R2IvwV0L8//MoxC0MkF6QWcYIAYb034rsqkxBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';
+
 export function fakeSarvam(seen = []) {
   return createServer(async (req, res) => {
     const chunks = [];
@@ -16,6 +19,7 @@ export function fakeSarvam(seen = []) {
     const body = type.includes('json') ? JSON.parse(raw) : null;
     seen.push({ path: req.url, body, raw: body ? null : raw.toString('latin1'), key: req.headers['api-subscription-key'] });
     const send = (status, data) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
+    if (req.url === '/rates') return send(200, { result: 'success', time_next_update_unix: 0, rates: { USD: 1, INR: 85, EUR: 0.9, GBP: 0.8, KES: 130, NZD: 1.7 } });
     if (req.headers['api-subscription-key'] !== 'test-key') return send(403, { error: { message: 'bad key' } });
     if (req.url === '/v2/chat/completions') {
       const system = body.messages[0].content;
@@ -32,8 +36,8 @@ export function fakeSarvam(seen = []) {
       return send(200, { answers: Object.fromEntries(Object.keys(body.questions).map((k) => [k, { type: 'choice', choice: 'service', confidence: 0.9, probabilities: { service: 0.94, other: 0.06 } }])) });
     }
     if (req.url === '/translate') return send(200, { translated_text: `[${body.target_language_code}] ${body.input}` });
-    if (req.url === '/text-to-speech') return body.model === 'refused-voice' ? send(400, {}) : send(200, { audios: ['SUQzBAAAAAAAI1RTU0U='] });
-    if (req.url === '/voices/clone') return send(200, { audio_b64: 'SUQzBAAAAAAAI1RTU0U=', request_id: 'r' });
+    if (req.url === '/text-to-speech') return body.model === 'refused-voice' ? send(400, {}) : send(200, { audios: [BEEP] });
+    if (req.url === '/voices/clone') return send(200, { audio_b64: BEEP, request_id: 'r' });
     if (req.url === '/speech-to-text') return send(200, { transcript: raw.includes('name="mode"\r\n\r\ntranslate') ? (raw.length > 90000 ? 'This is my own voice and I agree to red pen using it to make this voice note' : 'hello hello') : 'What is this 15% for?', language_code: 'en-IN' });
     if (req.url === '/v2/dictate') return send(200, { text: 'Tacos, 3 at 25 each, 85. Total 166.75.', transcript: 'x' });
     if (req.url === '/doc-ai/v1/job/parse') return send(200, { job_id: 'j1', status: 'pending' });

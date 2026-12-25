@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spent, against, waiting, summary, parseDebit, asCsv } from '../public/js/money.js';
+import { spent, against, waiting, summary, parseDebit, asCsv, savings, leaks, compare } from '../public/js/money.js';
 import { ibanOk, payload, methodFor, METHODS } from '../public/js/pay.js';
 import { ALL_COUNTRIES, currencyOf, LANGUAGES, usualLanguage, ownName, countryName } from '../public/js/world.js';
 import { SAMPLES } from '../public/js/samples.js';
@@ -58,3 +58,30 @@ test('every country has a name, a real currency and a language', () => {
   assert.ok(LANGUAGES.every((l) => ownName(l).length > 1));
 });
 test('spreadsheet export is safe to open', () => assert.match(asCsv([{ at: now, saved: 0, bill: { ...SAMPLES.berlin.bill, shop: '=HYPERLINK("x")' } }]), /"'=HYPERLINK\(""x""\)"/));
+
+const day = 864e5, tiffin = SAMPLES.mumbai.bill;
+test('savings keep refunds, avoided charges and the cheaper app apart', () => {
+  const all = [{ at: now, saved: 134.9, how: 'kept', bill: tiffin }, { at: now, saved: 20, bill: tiffin }, { at: now, saved: 0, better: 42, how: 'kept', bill: SAMPLES.mumbai2.bill }, { at: now, saved: 0, bill: tiffin }];
+  assert.deepEqual(savings(all), { INR: { back: 20, kept: 134.9, better: 42, total: 196.9 } });
+  assert.equal(summary(all, now).INR.saved_in_total, 196.9);
+  assert.equal(summary(all, now).INR.got_back, 20);
+});
+test('repeat charges are added up, and a yearly figure needs a real pattern', () => {
+  const once = leaks([{ at: now, bill: tiffin }]);
+  assert.equal(once[0].name, 'Saver membership');
+  assert.ok(once.every((l) => l.yearly === null && !/GST|Coupon/.test(l.name)));
+  assert.equal(leaks([{ at: now, bill: tiffin }, { at: now - day, bill: tiffin }])[0].yearly, null);
+  const fee = leaks([0, 10, 20].map((d) => ({ at: now - d * day, bill: tiffin }))).find((l) => l.name === 'Platform fee');
+  assert.equal(fee.sum, 44.7);
+  assert.equal(fee.yearly, 544); // 14.90 every ten days
+});
+test('a charge that was taken off or refunded is not a leak', () => {
+  const at = tiffin.charges.findIndex((c) => c.name === 'Saver membership');
+  assert.ok(!leaks([{ at: now, bill: tiffin, gone: [`charge:${at}`] }]).some((l) => l.name === 'Saver membership'));
+});
+test('two carts are compared on what you would really pay', () => {
+  const c = compare({ bill: tiffin, price: 936.25 }, { bill: SAMPLES.mumbai2.bill, price: 894.25 });
+  assert.equal(c.cheaper, 'b'); assert.equal(c.diff, 42); assert.equal(c.same, true);
+  assert.equal(compare({ bill: tiffin, price: 10 }, { bill: SAMPLES.berlin.bill, price: 10 }).cheaper, null);
+  assert.equal(compare({ bill: tiffin, price: 10 }, { bill: SAMPLES.berlin.bill, price: 10 }).same, false);
+});

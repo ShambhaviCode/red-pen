@@ -28,6 +28,10 @@ const greet = route(async (request) => {
 
 export async function GET(request) {
   const reply = await greet(request);
-  if (reply.ok) reply.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=2592000');
+  if (reply.ok) {
+    reply.headers.set('Cache-Control', 'public, max-age=3600');
+    reply.headers.set('CDN-Cache-Control', 'public, s-maxage=2592000');
+    reply.headers.set('Vercel-CDN-Cache-Control', 'public, s-maxage=2592000');
+  }
   return reply;
 }

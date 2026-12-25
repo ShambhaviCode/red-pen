@@ -52,7 +52,7 @@ export const POST = route(async (request) => {
   const level = Object.hasOwn(AGENTS, input.level) ? input.level : 'busy';
   const system = practice ? agentRules(lang, level, notes) : penRules(lang, notes);
   const feelings = expressive() && !practice ? ' You may start one sentence with <happy>, <confused> or <whisper>, and use at most one [LAUGH] or [SIGH], in English exactly as written.' : '';
-  const raw = await chat({ model: writer(lang), json: true, temperature: practice ? 0.7 : 0.4, maxTokens: 500, messages: [{ role: 'system', content: system + feelings }, ...turns] });
+  const raw = await chat({ model: writer(lang), json: true, quick: true, temperature: practice ? 0.7 : 0.4, maxTokens: 500, messages: [{ role: 'system', content: system + feelings }, ...turns] });
   const data = parseJson(raw);
   const script = tidy(String(data?.reply || (/^\s*\{/.test(raw) ? '' : raw))).slice(0, 900);
   if (!plain(script)) throw new AppError(502, 'The answer came back empty. Try again.');

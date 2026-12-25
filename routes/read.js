@@ -51,7 +51,7 @@ const ask = async (request) => cleanBill(parseJson(await chat({ temperature: 0, 
 /** Sarvam 105B reads pasted text. If it comes back with nothing, gemma4 has a second look. */
 async function readText(pasted) {
   const messages = [{ role: 'user', content: `${PROMPT}\n\nThe bill:\n"""\n${pasted}\n"""` }];
-  const first = await ask({ model: 'sarvam-105b', schema: BILL, effort: null, messages }).catch((err) => err);
+  const first = await ask({ model: 'sarvam-105b', schema: BILL, quick: true, messages }).catch((err) => err);
   if (first.items?.length) return fill(first, pasted);
   console.error('read', 'sarvam-105b', first instanceof Error ? first.message : 'found no items');
   return fill(await ask({ model: 'gemma4', json: true, messages }), pasted);

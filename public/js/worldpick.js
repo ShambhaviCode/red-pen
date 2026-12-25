@@ -31,7 +31,9 @@ export function worldPicker(onChange) {
     $('worldNone').hidden = Boolean(cs.length || ls.length);
   }
   $('worldFind').oninput = draw;
-  $('place').onclick = () => { $('worldFind').value = ''; draw(); $('world').showModal(); };
+  // Drawn while nothing else is going on, so it opens at once.
+  (globalThis.requestIdleCallback || setTimeout)(draw);
+  $('place').onclick = () => { if ($('worldFind').value || !$('langList').childElementCount) { $('worldFind').value = ''; draw(); } $('world').showModal(); };
   label();
   return set;
 }

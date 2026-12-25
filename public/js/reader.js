@@ -23,6 +23,9 @@ function clip(part) {
   return clips.get(key);
 }
 
+/** Fetches one part ahead of time. */
+export const warm = (part) => (env.live ? clip(part).catch(() => {}) : null);
+
 function paint() {
   const bar = $('reader');
   bar.hidden = !list.length;

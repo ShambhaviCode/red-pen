@@ -1,5 +1,5 @@
 // Limits, bank match, payment codes and voice notes: the parts that sit around a checked bill.
-import { $, h, env, api, toast, money, store, alertUser } from './kit.js';
+import { $, h, env, api, toast, money, store, alertUser, nudge } from './kit.js';
 import { limits, setLimit, spent, against, waiting, parseDebit, asCsv } from './money.js';
 import { METHODS, methodFor, payload } from './pay.js';
 import { currencyOf } from './world.js';
@@ -51,6 +51,7 @@ export function budgetBox(redraw) {
     e.preventDefault();
     const v = field.value.trim() ? num(field.value, pick.value) : 0;
     if (!(v >= 0)) return toast('The limit has to be a number.', true);
+    if (!v && !all[pick.value]) return nudge(field, 'Type an amount first.');
     setLimit(pick.value, v);
     toast(v ? 'Limit set. I’ll speak up at 80%.' : 'Limit removed.');
     if (v && globalThis.Notification?.permission === 'default') await Notification.requestPermission().catch(() => {});

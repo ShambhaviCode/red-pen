@@ -1,5 +1,5 @@
 // The chat drawer: ask the pen about your spending, or practise a refund against a support agent.
-import { $, h, env, api, toast, money, MIC, BARS, still } from './kit.js';
+import { $, h, env, api, toast, nudge, money, MIC, BARS, still } from './kit.js';
 import { record, micProblem } from './voice.js';
 import { digits, roundTo } from './currency.js';
 import { summary, leaks, goal } from './money.js';
@@ -95,7 +95,7 @@ async function send(text, spoken = false) {
   if (d.action === 'language') { steady = true; hooks.act('language', d.value); steady = false; $('chatChips').hidden = true; }
   const turn = { who: 'them', text: d.reply, script: d.script, tip: d.tip, lang: env.live ? env.lang : 'en' }, el = add(turn);
   if (spoken || hooks.voiceOn()) turn.play.click();
-  if (d.action && d.action !== 'language') follow(d, el, mine);
+  if (d.action && d.action !== 'language') follow(d, mine);
   if (d.refund && !won) {
     won = true;
     el.classList.add('won');
@@ -107,10 +107,9 @@ async function send(text, spoken = false) {
   }
 }
 
-/** Does what was asked. Adding a bill opens a file window, and browsers only allow that from a real tap. */
-function follow({ action, value }, el, mine) {
+/** Does what was asked. */
+function follow({ action, value }, mine) {
   const go = () => { if (action === 'practice') return openTalk('practice'); $('talk').close(); hooks.act(action, value); };
-  if (action === 'add_bill') return el.append(h('button', { type: 'button', class: 'plate small does', onclick: go }, 'Add a bill'));
   setTimeout(() => { if (mine === session && $('talk').open) go(); }, still.matches ? 400 : 1500);
 }
 
@@ -217,7 +216,7 @@ async function mic() {
 export function setupTalk(given) {
   hooks = given;
   $('chatModes').querySelectorAll('button').forEach((b) => { b.onclick = () => { mode = b.dataset.mode; begin(); }; });
-  $('chatForm').onsubmit = (e) => { e.preventDefault(); const f = $('chatInput'); send(f.value); f.value = ''; };
+  $('chatForm').onsubmit = (e) => { e.preventDefault(); const f = $('chatInput'); if (!f.value.trim()) return nudge(f, 'Type something first, or tap the microphone.'); send(f.value); f.value = ''; };
   $('chatMic').innerHTML = MIC;
   $('chatMic').onclick = mic;
   $('askPen').onclick = () => openTalk('pen');

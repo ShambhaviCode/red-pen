@@ -45,6 +45,13 @@ export function toast(message, problem = false) {
   toastTimer = setTimeout(() => t.classList.remove('on'), 5600);
 }
 
+/** An empty box: say what is missing, and put the cursor there. */
+export function nudge(field, message) {
+  toast(message);
+  field.focus();
+  field.animate([{ transform: 'none' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: still.matches ? 0 : 260 });
+}
+
 /** Words settle in one after another, like ink drying. */
 export function reveal(el, text) {
   if (still.matches) return void (el.textContent = text);

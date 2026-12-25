@@ -5,7 +5,7 @@ import { SAMPLES } from './samples.js';
 import { mark, clear, stop } from './pen.js';
 import { terrazzo } from './terrazzo.js';
 import { record, micProblem, say, hush } from './voice.js';
-import { $, h, env, api, toast, reveal, still, wait, alertUser, money as inCurrency, MIC, BARS } from './kit.js';
+import { $, h, env, api, toast, nudge, reveal, still, wait, alertUser, money as inCurrency, MIC, BARS } from './kit.js';
 import { ALL_COUNTRIES, currencyOf, countryName, ownName, isRtl, INDIAN } from './world.js';
 import { firstPlace, worldPicker } from './worldpick.js';
 import { setLanguage, t } from './i18n.js';
@@ -13,7 +13,7 @@ import { limitLine, watchLimit, budgetBox, lateRefunds, calendar, exportBills, b
 import { limits } from './money.js';
 import { step, compareBox, goalBox, leakBox, savedHead, savedWords } from './save.js';
 import { tear, correct, roll } from './paper.js';
-import { readAloud, setupReader, VOICED } from './reader.js';
+import { readAloud, setupReader, warm, VOICED } from './reader.js';
 import { CURRENCIES, currencyName, digits, readNumber, roundTo } from './currency.js';
 import { convert } from './rates.js';
 import { setupTalk, openTalk, talkLanguageChanged } from './talk.js';
@@ -67,6 +67,7 @@ function goHome() {
 
 // ---- The bill -------------------------------------------------------------------------------
 function drawBill() {
+  $('paper').classList.remove('preview');
   const { bill, sample } = now;
   const row = (ref, name, detail, amount, cls = '') => h('button', { class: `line ${cls}`, 'data-ref': ref, onclick: () => editLine(ref) },
     h('span', { class: 'n' }, name), h('span', { class: 'a' }, money(amount)), detail && h('small', {}, detail));
@@ -347,11 +348,20 @@ const recording = async (kind, code) => {
 
 const clips = new Map();
 /** Fetches a voice clip once per set of words. Null means use the device's own voice. */
-function voice(text, language, options = {}) {
+function voice(text, language, { quiet = false, ...options } = {}) {
   if (!live) return Promise.resolve(null);
   const key = JSON.stringify([text, language, options]);
-  if (!clips.has(key)) clips.set(key, api('speak', { text, language, ...options }).then((d) => d.audio).catch((err) => { clips.delete(key); toast(err.message, true); return null; }));
+  if (!clips.has(key)) clips.set(key, api('speak', { text, language, ...options }).then((d) => d.audio).catch((err) => { clips.delete(key); if (!quiet) toast(err.message, true); return null; }));
   return clips.get(key);
+}
+/** Fetches a voice shortly after its button appears, or at once when somebody reaches for it. One at a time, and only while it is on screen. */
+let queueing = Promise.resolve();
+function later(button, ready = button.ready) {
+  if (!live || !ready) return;
+  let started = false;
+  const go = () => { if (started || !button.isConnected || document.hidden) return null; started = true; return Promise.resolve(ready()).catch(() => {}); };
+  for (const reach of ['pointerenter', 'focus', 'touchstart']) button.addEventListener(reach, go, { once: true, passive: true });
+  setTimeout(() => { queueing = queueing.then(go); }, 900);
 }
 let talking = null;
 async function talk(button, text, code, clip) {
@@ -389,6 +399,8 @@ function verdict(moment) {
     const words = own?.[l] || own?.en || { found: `${total}? I had to circle that. Go on, send the message. I’ll wait.`, before: `${total}, and you haven’t even paid yet. Good. Take it off, then press the button. Not before.`, kept: `${money(kept())} stays with you. I love it when they never get it in the first place.`, clean: 'Nothing. Not one mistake. I came all this way with a full cartridge, and the sums are perfect.', refunded: `They paid you back! ${total}. That’s the best thing I’ve ever drawn.` }[moment];
     return (line = { key, code: own?.[l] ? l : 'en', text: words, script: words, taped });
   };
+  // Written and spoken ahead of time, so a tap starts it straight away.
+  box.ready = async () => { const d = await write(); if (!d.taped) await voice(d.script, d.code, { role: 'pen', quiet: true }); };
   button.onclick = async () => {
     if (talking === button) return talk(button);
     button.classList.add('loading');
@@ -403,8 +415,17 @@ function verdict(moment) {
     await talk(button, d.text, d.code, () => (d.taped ? recording('verdict', d.code) : voice(d.script, d.code, { role: 'pen' })));
     pen?.classList.remove('chatty');
   };
-  box.append(h('div', { class: 'row-buttons' }, button, h('button', { class: 'plate white', onclick: readBillAloud }, 'Read it to me')));
+  const read = h('button', { class: 'plate white', onclick: readBillAloud }, 'Read it to me');
+  box.append(h('div', { class: 'row-buttons' }, button, read));
+  later(button, box.ready);
+  later(read, async () => warm(await opening()));
   return box;
+}
+
+/** The first thing the reader says. */
+async function opening() {
+  const code = VOICED.includes(lang) ? lang : 'en', total = `The total is ${money(now.bill.total ?? now.itemsTotal)}.`;
+  return { text: `${now.bill.shop}. ${code === 'en' ? total : await t(total)}`, lang: code };
 }
 
 /** Reads the problems, what to do, then the whole bill. The line being read lights up while the bill is open. */
@@ -413,7 +434,7 @@ async function readBillAloud() {
   if (code !== lang && live) toast(`Sarvam’s voices don’t speak ${ownName(lang)} yet, so I’m reading in English.`);
   const open = now.flags.map((f, i) => [f, i]).filter(([f]) => !f.fine), sum = cents(toAsk(now.flags) + taxOnTop(now.flags)), parts = [];
   const add = (text, ref) => parts.push({ text, ref, lang: code });
-  add(`${bill.shop}. ${await tr(`The total is ${money(bill.total ?? now.itemsTotal)}.`)}`, 'total');
+  parts.push({ ...(await opening()), ref: 'total' });
   for (const [f, i] of open) add(`${words?.[i * 2] || (await tr(f.title))}. ${words?.[i * 2 + 1] || (await tr(f.why))}${when === 'before' && f.amount > 0 ? ` ${await tr(step(f, bill.online)[0])}` : ''}`, f.ref);
   add(await tr(sum > 0 ? (when === 'before' ? `Take these off and you keep ${money(sum)}.` : `It’s worth asking for ${money(sum)} back.`) : 'I found nothing to dispute.'));
   if (when === 'paid' && now.says[code]) { add(await tr('Here is the message to send.')); add(now.says[code].say); }
@@ -436,6 +457,8 @@ async function fillSay(box, mine = job) {
     const play = h('button', { class: 'plate' }, h('span', { html: BARS, 'aria-hidden': 'true' }), online ? 'Hear it' : 'Say it aloud');
     let mood = 'friendly';
     play.onclick = () => talk(play, words, code, async () => (mood === 'friendly' && words === SAMPLES[now.sample]?.say[code] && (await recording('say', code))) || voice(words, code, moods ? { mood } : {}));
+    play.ready = () => (mood === 'friendly' && words === SAMPLES[now.sample]?.say[code] && recorded[`${now.sample} say ${code}`] ? null : voice(words, code, moods ? { mood, quiet: true } : { quiet: true }));
+    later(play);
     const how = moods ? h('div', { class: 'moods', role: 'group', 'aria-label': 'How it sounds' }, h('span', {}, 'Rehearse it'), ...[['friendly', 'Friendly'], ['puzzled', 'Puzzled'], ['firm', 'Fed up']].map(([v, t]) => {
       const b = h('button', { type: 'button', 'aria-pressed': String(v === mood) }, t);
       b.onclick = () => { mood = v; how.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (talking === play) hush(), talking = null, play.classList.remove('talking', 'loading'); play.click(); };
@@ -546,7 +569,7 @@ function askBox() {
   };
   return h('section', { class: 'ask' }, h('h3', {}, 'Ask about this bill'),
     h('div', { class: 'chips' }, ...Object.entries(FAQ).map(([q, a]) => h('button', { onclick: () => (live && lang !== 'en' ? send(q) : reply(q, a(), 'en', false)) }, q))),
-    h('form', { onsubmit: (e) => { e.preventDefault(); field.value.trim() ? send(field.value.trim()) : field.focus(); } }, field, h('button', { class: 'plate' }, 'Ask'), mic), out, h('button', { class: 'quiet chat-link', onclick: () => openTalk('pen') }, 'Chat with the pen'));
+    h('form', { onsubmit: (e) => { e.preventDefault(); field.value.trim() ? send(field.value.trim()) : nudge(field, 'Type your question first.'); } }, field, h('button', { class: 'plate' }, 'Ask'), mic), out, h('button', { class: 'quiet chat-link', onclick: () => openTalk('pen') }, 'Chat with the pen'));
 }
 
 // ---- Refunds, sharing and splitting ---------------------------------------------------------
@@ -633,7 +656,7 @@ function settle(saved, how = 'back') {
     h('form', { class: 'add-person', onsubmit: (e) => {
       e.preventDefault();
       const v = name.value.trim();
-      if (!v) return name.focus();
+      if (!v) return nudge(name, 'Type a name first.');
       if (party.people.length >= 12) return toast('Up to 12 people.', true);
       party.people.push(v);
       paintSplit();
@@ -791,14 +814,19 @@ async function readBill(source) {
   }
   if (mine !== job) return;
   stop();
-  $('paper').replaceChildren();
-  $('photoClip').hidden = !photo;
+  // The person's own bill lies on the counter while it is read.
+  $('paper').classList.add('preview');
+  $('paper').style.visibility = '';
+  $('paper').replaceChildren(photo ? h('img', { src: photo, alt: 'The bill being read' }) : h('pre', {}, words.slice(0, 1500)));
+  $('photoClip').hidden = true;
   if (photo) document.querySelectorAll('#photoClip img,#photoView img').forEach((i) => { i.src = photo; });
   $('window').classList.remove('done');
   $('printer').classList.remove('away');
   $('printer').classList.add('busy');
   $('editHint').hidden = true;
-  $('side').replaceChildren(h('p', { class: 'wait' }, 'Reading your bill'), h('p', {}, isPdf ? 'Document AI is reading the PDF. Then Sarvam Prism sorts the charges, and plain code checks every sum.' : words ? 'Sarvam 105B is reading the text. Then Prism sorts the charges, and plain code checks every sum.' : 'Token Factory is reading the picture. Then Sarvam Prism sorts the charges, and plain code checks every sum.'));
+  const who = isPdf ? ['Reading the PDF', 'Document AI and Sarvam 105B'] : words ? ['Reading the text', 'Sarvam 105B'] : ['Reading the picture', 'Token Factory'];
+  $('side').replaceChildren(h('h2', {}, 'Reading your bill'), h('ol', { class: 'reading-steps' }, ...[who, ['Sorting the charges', 'Sarvam Prism'], ['Checking every sum', 'Plain code']].map(([what, by], i) => h('li', { class: i ? null : 'now' }, h('span', {}, what), h('small', {}, by)))));
+  if (innerWidth <= 900) scrollTo(0, 0);
   view('counter');
   try {
     const bill = await extract(file, words, photo);
@@ -808,8 +836,9 @@ async function readBill(source) {
     // Sarvam is busy, out of credits, offline or found nothing. Pasted text can still be read here.
     if (words && readHere(words, true)) return;
     $('printer').classList.remove('busy');
+    $('paper').classList.remove('preview');
     $('side').replaceChildren(h('div', { class: 'shake' }, h('h2', {}, 'That didn’t work'), h('p', { class: 'extra' }, err.message),
-      h('div', { class: 'row-buttons' }, h('button', { class: 'plate', onclick: () => $('file').click() }, 'Try another file'), h('button', { class: 'plate white', onclick: () => openText() }, 'Paste the text'), h('button', { class: 'quiet', onclick: goHome }, 'Go back'))));
+      h('div', { class: 'row-buttons' }, h('button', { class: 'plate', onclick: openAdd }, 'Try another way'), h('button', { class: 'plate white', onclick: () => openText() }, 'Paste the text'), h('button', { class: 'quiet', onclick: goHome }, 'Go back'))));
   }
 }
 
@@ -823,12 +852,13 @@ function readHere(words, quietly) {
 }
 
 function openText(text = '') {
+  if ($('add').open) $('add').close();
   $('textForm').elements.text.value = text;
   $('textBox').returnValue = '';
   $('textBox').showModal();
 }
 
-function shrink(img, max = 1800) {
+function shrink(img, max = 1600) {
   const k = Math.min(1, max / Math.max(img.width, img.height));
   const c = h('canvas');
   c.width = Math.round(img.width * k);
@@ -837,14 +867,61 @@ function shrink(img, max = 1800) {
   g.fillStyle = '#fff';
   g.fillRect(0, 0, c.width, c.height);
   g.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', 0.84);
+  return c.toDataURL('image/jpeg', 0.8);
 }
 
 // ---- Wiring ---------------------------------------------------------------------------------
 terrazzo($('counter'));
-$('home').onclick = goHome;
-$('shoot').onclick = () => $('file').click();
-$('file').onchange = (e) => { const files = [...e.target.files]; e.target.value = ''; files.length > 1 ? readMany(files) : readBill(files[0]); };
+$('home').onclick = () => {
+  if (document.body.dataset.view !== 'home') return goHome();
+  $('shutter').scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' });
+  $('shutter').classList.remove('rattle');
+  void $('shutter').offsetWidth;
+  $('shutter').classList.add('rattle');
+  greetAgain();
+};
+// ---- Adding a bill: drop, choose, photograph, paste, type or say it -------------------------
+let eye = null;
+function closeEye() { eye?.getTracks().forEach((track) => track.stop()); eye = null; $('camera').hidden = true; $('addWays').hidden = false; }
+function openAdd() { closeEye(); if (!$('add').open) $('add').showModal(); }
+const take = (files) => { if (!files.length) return; $('add').close(); files.length > 1 ? readMany(files) : readBill(files[0]); };
+$('shoot').onclick = openAdd;
+$('add').addEventListener('close', closeEye);
+$('slot').onclick = () => $('file').click();
+$('snap').onclick = async () => {
+  // Phones have a better camera screen of their own.
+  if (matchMedia('(pointer: coarse)').matches || !navigator.mediaDevices?.getUserMedia) return $('cam').click();
+  $('snap').disabled = true;
+  try {
+    eye = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } });
+    $('eye').srcObject = eye;
+    $('addWays').hidden = true;
+    $('camera').hidden = false;
+    await $('eye').play();
+  } catch (err) { closeEye(); toast(err.name === 'NotAllowedError' ? 'The camera is blocked. Allow it in the address bar, or choose a photo.' : 'No camera found. Choose a photo instead.', true); }
+  $('snap').disabled = false;
+};
+$('noCamera').onclick = closeEye;
+$('shutterButton').onclick = () => {
+  const video = $('eye'), c = h('canvas', { width: video.videoWidth, height: video.videoHeight });
+  if (!video.videoWidth) return toast('The camera is still starting. Try again.');
+  c.getContext('2d').drawImage(video, 0, 0);
+  c.toBlob((photo) => take([photo]), 'image/jpeg', 0.92);
+};
+$('clip').onclick = async () => {
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const kind = item.types.find((x) => x.startsWith('image/'));
+      if (kind) return take([await item.getType(kind)]);
+      if (item.types.includes('text/plain')) { const words = (await (await item.getType('text/plain')).text()).trim(); if (words) { $('add').close(); return openText(words.slice(0, 9000)); } }
+    }
+    toast('There is no picture or text to paste. Copy a bill first.', true);
+  } catch { toast('This browser won’t let me look. Press Ctrl and V instead.', true); }
+};
+$('typeIt').onclick = () => { $('add').close(); openText(); };
+$('tellIt').onclick = () => { $('add').close(); openText(); $('sayBill').click(); };
+$('cam').onchange = (e) => { const files = [...e.target.files]; e.target.value = ''; take(files); };
+$('file').onchange = (e) => { const files = [...e.target.files]; e.target.value = ''; take(files); };
 $('pasteText').onclick = () => openText();
 $('textBox').onclose = () => {
   if (stopNote) { stopNote().catch(() => {}); stopNote = null; $('sayBill').textContent = 'Say it instead'; }
@@ -897,7 +974,7 @@ const ACTIONS = {
   language: (code) => place('lang', code),
   savings: () => openSpike(),
   sample: (which) => document.querySelector(`[data-sample="${which || 'mumbai'}"]`).click(),
-  add_bill: () => $('shoot').click(),
+  add_bill: () => openAdd(),
   read_aloud: () => (now?.flags && document.body.dataset.view === 'counter' ? readBillAloud() : toast('Open a bill first, then I can read it out.')),
 };
 setupTalk({ act: (name, value) => ACTIONS[name]?.(value), voiceOn, hush, voice, talk, limits, current: () => (document.body.dataset.view === 'counter' && now?.flags ? now : null) });
@@ -905,8 +982,8 @@ ready.then(() => { if (lang !== 'en') setLanguage(lang); lateRefunds(); setupGui
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dropping'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
-addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('dropping'); const files = [...e.dataTransfer.files]; files.length > 1 ? readMany(files) : readBill(files[0]); });
-addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])][0]; if (f) return readBill(f);
+addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('dropping'); take([...e.dataTransfer.files]); });
+addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])][0]; if (f) return take([f]);
   const text = e.clipboardData?.getData('text/plain')?.trim();
   if (text?.length > 20 && document.body.dataset.view === 'home' && !e.target.closest?.('input,textarea')) openText(text.slice(0, 9000));
 });

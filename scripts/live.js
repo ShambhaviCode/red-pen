@@ -1,5 +1,5 @@
 // Runs every Sarvam product the app uses, for real, and writes what happened to sarvam-check.txt.
-//   npm run live        costs a few rupees of credit
+//   npm run live        costs a few rupees of credit, plus up to a minute of dubbing
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 
@@ -37,6 +37,12 @@ const CHECKS = [
   ...(secret ? [['Latest TTS model', 'acts out a line', async () => { const text = '<confused>A membership? [LAUGH] With biryani?', t0 = performance.now(), mp3 = await lib.speak(text, 'en-IN', { role: 'pen', only: true }); return `${Buffer.from(mp3, 'base64').length} bytes in ${Math.round(performance.now() - t0)} ms`; }]] : []),
   ['Saaras', 'hears that English line back', async () => { if (!spoken) throw new Error('Skipped, there was no audio to hear.'); const { text } = await route('hear', new Uint8Array(spoken), 'audio/mpeg'); if (!/member/i.test(text)) throw new Error(`Heard: ${text}`); return text; }],
   ['Dictate', 'writes it down', async () => { if (!spoken) throw new Error('Skipped, there was no audio to hear.'); return (await route('dictate', new Uint8Array(spoken), 'audio/mpeg')).text; }],
+  ...(lib.hasAgent() ? [['Voice Agents', 'opens a practice call', async () => { const { url } = await lib.callAddress(); return `Connected to ${new URL(url).host}`; }]] : []),
+  ['Content Studio', 'dubs that line into Hindi', async () => {
+    if (!spoken) throw new Error('Skipped, there was no audio to dub.');
+    const id = await lib.startDub(new Uint8Array(spoken), 'audio/mpeg', 'hi', 'Red Pen check'), until = Date.now() + 8 * 6e4;
+    for (;;) { const d = await lib.dubProgress(id); if (d.done) return d.words || 'The Hindi voice is ready.'; if (Date.now() > until) throw new Error(`Still at ${d.progress}% after 8 minutes.`); await new Promise((r) => setTimeout(r, process.env.SARVAM_BASE_URL ? 5 : 8000)); }
+  }],
 ];
 
 const rows = [];

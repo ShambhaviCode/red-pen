@@ -11,7 +11,8 @@
 1. Open the site and tap **Food order**. The bill prints, and the pen circles what you shouldn't pay.
 2. Tick a charge off. It tears out of the bill, and the price drops.
 3. Tap **Hear the pen's verdict**, then open the pink slip under it to see which Sarvam product did what.
-4. Now try your own: **Add a bill**, or **Paste the text** of any order.
+4. Type or say **"Switch to Tamil"** in the red chat bar. The whole site changes language, and the pen answers in Tamil.
+5. Now try your own: **Add a bill**, or **Paste the text** of any order.
 
 Almost everything is paid online now, and almost nobody reads the bill. Fees show up at checkout. A membership gets added. A sum is wrong. Each one is small, so nobody fights it, and it happens again next week.
 
@@ -19,7 +20,7 @@ Almost everything is paid online now, and almost nobody reads the bill. Fees sho
 
 **Before you pay**
 
-- Drop in a screenshot, photo, PDF or pasted text, or just say the bill out loud.
+- Drop in a screenshot, photo or PDF, use your camera, paste a copy, type it, or just say the bill out loud. You watch your own bill being read.
 - A red pen circles each charge you can avoid and tells you how. Tick it off, and it tears out of the bill while the price drops.
 - Compare the same order on two apps, and see which one is really cheaper once fees are in.
 
@@ -39,6 +40,11 @@ Almost everything is paid online now, and almost nobody reads the bill. Fees sho
 - Set a monthly limit per currency and hear about it at 80%.
 - Split a bill to the cent and get paid back with a QR code for each friend's exact share.
 - Ask the pen how to save more. It answers from your own bills.
+
+**The pen talks**
+
+- Red Pen speaks to you in a Sarvam voice: a greeting, what it found on your bill, what you saved. The words are on screen too. It stays silent until your first tap, and one button turns it off for good.
+- The chat answers questions about your own bills and about how fees, tips and refunds usually work. It runs the site as well: ask it to switch language, open a sample, show your savings, read the bill aloud or start a practice call. Type, or just say it.
 
 **While you do something else**
 
@@ -68,7 +74,7 @@ Pick one from the language menu. The screens, the explanations and the message t
 
 | Product | Where | Why |
 |---|---|---|
-| Sarvam 105B | `routes/read.js`, `routes/say.js`, `routes/ask.js`, `routes/verdict.js`, `routes/chat.js` | Reads pasted text, writes the message, plays the support agent, gives the pen its personality |
+| Sarvam 105B | `routes/read.js`, `routes/say.js`, `routes/ask.js`, `routes/verdict.js`, `routes/chat.js` | Reads pasted text, writes the message, plays the support agent, gives the pen its personality, and lets the chat run the site |
 | Token Factory (`gemma4`) | `routes/read.js`, `routes/words.js`, `routes/ui.js` | Reads screenshots and photos, and writes in languages outside India |
 | Sarvam Prism | `routes/read.js` | Decides what each charge really is, with a probability |
 | Document AI | `routes/pdf.js` | Reads PDF invoices |
@@ -77,7 +83,7 @@ Pick one from the language menu. The screens, the explanations and the message t
 | Voice Agents | `routes/call.js`, `public/js/call.js` | A spoken practice call with Asha, who defends the charge until you give her the amount and a reason |
 | Content Studio | `routes/voicenote.js`, `routes/dub.js` | Speaks your message in your own voice, and dubs their voice note into your language |
 | Cowork | `routes/mcp.js`, `cowork/` | Lets a Cowork agent check bills with Red Pen |
-| Text to speech | `routes/speak.js` | The background reader and every voice: Bulbul v4 Flash, or Sarvam's latest TTS model for voices that act |
+| Text to speech | `routes/speak.js`, `routes/hello.js` | The pen's voice, the background reader and every other voice: Bulbul v4 Flash, or Sarvam's latest TTS model for voices that act |
 | Sarvam Translate | `routes/words.js` | Explains each problem in Indian languages |
 
 All the AI in Red Pen is Sarvam's. Without a key, or if Sarvam can't be reached, pasted bills are still read by plain code on your device (`public/js/scan.js`), and the demo uses the device's own voice. Exchange rates are plain data from [ExchangeRate-API](https://www.exchangerate-api.com).

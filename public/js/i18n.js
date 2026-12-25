@@ -81,6 +81,22 @@ export function setLanguage(next) {
   document.documentElement.lang = next;
   document.body.classList.toggle('rtl', isRtl(next));
   refresh();
+  headline();
+}
+
+/** The headline moves as one sentence, because word order differs. The brackets come back around the word to circle. */
+const h1 = document.querySelector('h1'), inEnglish = h1.innerHTML;
+async function headline() {
+  const mine = lang, line = await t('Show me the [bill].');
+  if (mine !== lang) return;
+  const [, before, word, after] = line.match(/^(.*)\[(.+)\](.*)$/) || [];
+  h1.innerHTML = inEnglish;
+  h1.classList.remove('script');
+  if (lang === 'en' || !word || line === 'Show me the [bill].') return;
+  const ring = h1.querySelector('.ring'), svg = ring.querySelector('svg');
+  ring.replaceChildren(word, svg);
+  h1.replaceChildren(before, ring, after);
+  h1.classList.toggle('script', /[^\u0000-\u024f\u2000-\u206f]/.test(line)); // the sign lettering only covers Latin
 }
 
 new MutationObserver((list) => {

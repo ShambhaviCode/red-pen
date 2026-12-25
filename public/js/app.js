@@ -5,6 +5,8 @@ import { SAMPLES } from './samples.js';
 import { mark, clear, stop } from './pen.js';
 import { rosette } from './rosette.js';
 import { mountPen } from './bigpen.js';
+import { openSubs, renewalsSoon, subscriptions } from './subs.js';
+import { subTotals } from './subsmaths.js';
 import { everyday } from './everyday.js';
 import { record, micProblem, say, hush } from './voice.js';
 import { $, h, env, api, toast, nudge, reveal, still, wait, alertUser, money as inCurrency, MIC, BARS } from './kit.js';
@@ -695,10 +697,17 @@ const smallPrint = () => h('p', { class: 'fine' }, `${live ? '' : 'You’re in t
 
 const count = () => { $('spikeCount').textContent = savedWords(); };
 
+/** One line in the savings drawer that leads to the subscriptions. */
+function subsLine() {
+  const all = Object.entries(subTotals(subscriptions()));
+  return h('section', { class: 'subs-line' }, h('h3', {}, 'Subscriptions and budget'), h('p', {}, all.length ? `${new Intl.ListFormat('en').format(all.map(([c, t]) => money(t.year, c)))} a year goes to apps.` : 'See what your apps cost in a year.'),
+    h('button', { class: 'plate small', type: 'button', onclick: () => { $('spike').close(); openSubs(true); } }, 'Open them'));
+}
+
 function openSpike(fresh) {
   const list = spike.all();
   $('spikeBody').replaceChildren(
-    h('h2', {}, 'My savings'), savedHead(), goalBox(() => openSpike()), leakBox() || '',
+    h('h2', {}, 'My savings'), savedHead(), goalBox(() => openSpike()), subsLine(), leakBox() || '',
     budgetBox(() => openSpike()), list.length ? h('h3', {}, 'My bills') : '', ...((open) => (open.length ? [h('p', { class: 'limit-line over' }, `${toAskWords(open)} is still worth asking about.`)] : []))(list.filter((b) => b.found > 0 && !b.saved && !b.asked)),
     h('div', { class: 'stack' }, ...list.map((b, i) => h('div', { class: `slip${b.id === fresh ? ' new' : ''}`, style: `--r:${[-2, 1.4, -0.8, 2.1, -1.5][i % 5]}deg` },
       h('b', {}, b.bill.shop), h('span', {}, money(b.bill.total ?? 0, b.bill.currency)),
@@ -951,7 +960,8 @@ $('stage').querySelectorAll('button').forEach((b) => { b.onclick = () => setStag
 $('openSpike').onclick = () => { openSpike(); const total = savedWords(); tell(total ? `You’ve saved ${total} so far. Keep going.` : 'Nothing saved yet. Show me a bill and we’ll start.', 'spike'); };
 $('photoClip').onclick = () => $('photoView').showModal();
 const openSample = (id) => start({ id: `sample-${id}`, sample: id, bill: structuredClone(SAMPLES[id].bill) });
-everyday($('everyday'), openSample);
+everyday($('everyday'), openSample, () => openSubs(true));
+$('openSubs').onclick = () => { openSubs(true); };
 const place = worldPicker((what) => {
   if (what === 'country') { if ($('spike').open) openSpike(); if (now?.ui && $('side').contains(now.ui.list)) totals(); return; }
   lang = env.lang;
@@ -967,12 +977,13 @@ setupReader();
 const ACTIONS = {
   language: (code) => place('lang', code),
   savings: () => openSpike(),
+  subscriptions: () => openSubs(),
   sample: (which) => openSample(SAMPLES[which] ? which : 'mumbai'),
   add_bill: () => openAdd(),
   read_aloud: () => (now?.flags && document.body.dataset.view === 'counter' ? readBillAloud() : toast('Open a bill first, then I can read it out.')),
 };
 setupTalk({ act: (name, value) => ACTIONS[name]?.(value), voiceOn, hush, voice, talk, limits, current: () => (document.body.dataset.view === 'counter' && now?.flags ? now : null) });
-ready.then(() => { if (lang !== 'en') setLanguage(lang); lateRefunds(); setupGuide(); });
+ready.then(() => { if (lang !== 'en') setLanguage(lang); lateRefunds(); renewalsSoon(); setupGuide(); });
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dropping'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });

@@ -3,6 +3,8 @@
 import { $, h, money } from './kit.js';
 import { check, toAsk, taxOnTop } from './check.js';
 import { SAMPLES } from './samples.js';
+import { exampleSubs } from './subs.js';
+import { subTotals } from './subsmaths.js';
 
 const ROWS = [
   ['cab', 'Cab ride', 'Bengaluru', 'A tip added before the ride'],
@@ -32,9 +34,13 @@ function worked(open) {
   $('proof').replaceChildren(h('span', {}, `This sample phone bill says ${cash(bill.total)}. It should say ${cash(bill.total - off)}.`), ' ', h('button', { type: 'button', class: 'quiet', onclick: () => open('phone') }, 'See why'));
 }
 
-export function everyday(list, open) {
+export function everyday(list, open, openSubs) {
   worked(open);
-  list.replaceChildren(...ROWS.map(([id, name, city, trap]) => {
+  const cut = subTotals(exampleSubs()).INR;
+  $('subsPitch').textContent = `Five small apps can cost ${money(cut.month + cut.cutMonth, 'INR')} a month. Cut the two you stopped using and you keep ${money(cut.cutYear, 'INR')} a year.`;
+  list.replaceChildren(
+    h('li', {}, h('button', { type: 'button', id: 'subsRow', onclick: openSubs }, h('b', {}, 'App subscriptions'), h('small', {}, 'Every month'), h('span', { class: 'trap' }, 'Two forgotten apps, over a year'), h('span', { class: 'worth', 'data-raw': true }, money(cut.cutYear, 'INR')))),
+    ...ROWS.map(([id, name, city, trap]) => {
     const { bill } = SAMPLES[id], { flags } = check(bill), worth = toAsk(flags) + taxOnTop(flags);
     return h('li', {}, h('button', { type: 'button', 'data-sample': id, onclick: () => open(id) },
       h('b', {}, name), h('small', {}, city), h('span', { class: 'trap' }, trap), h('span', { class: 'worth', 'data-raw': true }, money(worth, bill.currency))));

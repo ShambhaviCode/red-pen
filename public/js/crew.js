@@ -8,7 +8,7 @@ const WHO = {
 const JOBS = {
   'read factory': 'Read the picture of your bill.', 'read m105b': 'Read the text of your bill.', 'read prism': 'Decided what each extra charge really is.',
   pdf: 'Read your PDF.', dictate: 'Wrote down the bill you said out loud.', words: 'Explained each problem in your language.', ui: 'Put this page in your language.',
-  say: 'Wrote your message.', 'ask saaras': 'Heard your question.', 'ask m105b': 'Answered your question.', 'ask factory': 'Answered your question.', verdict: 'Gave the pen’s opinion.',
+  say: 'Wrote your message.', 'subs m105b': 'Read your list of subscriptions.', 'subs factory': 'Read your screenshot of subscriptions.', 'ask saaras': 'Heard your question.', 'ask m105b': 'Answered your question.', 'ask factory': 'Answered your question.', verdict: 'Gave the pen’s opinion.',
   speak: 'Spoke out loud.', hear: 'Heard you speak.', chat: 'Talked it over with you.', 'voicenote saaras': 'Checked you agreed to use your voice.', 'voicenote studio': 'Spoke your message in your own voice.',
   dub: 'Put their voice note in your language.', call: 'Took your practice call.',
 };

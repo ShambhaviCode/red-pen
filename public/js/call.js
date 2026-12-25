@@ -15,7 +15,7 @@ export async function ring({ facts, lang, onState, onLine, onLevel, onEnd }) {
     onEnd(why);
   };
   const agent = new ConversationAgent({
-    apiKey: '', // the server adds the key, see api/call.js
+    apiKey: '', // the server adds the key, see routes/call.js
     baseUrl: 'api/call?for=',
     platform: 'browser',
     audioInterface: new BrowserAudioInterface(),

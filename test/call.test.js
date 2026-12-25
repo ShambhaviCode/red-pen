@@ -6,7 +6,7 @@ const seen = [];
 let reply = { status: 200, body: { url: 'wss://apps.example/call?token=once', reference_id: 'r1' } };
 const sarvam = createServer((req, res) => { seen.push({ url: req.url, key: req.headers['x-api-key'] }); res.writeHead(reply.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(reply.body)); });
 await new Promise((r) => sarvam.listen(0, r));
-Object.assign(process.env, { SARVAM_API_KEY: 'secret-key', SARVAM_AGENTS_URL: `http://localhost:${sarvam.address().port}`, SARVAM_ORG_ID: 'org-1', SARVAM_WORKSPACE_ID: 'space-1', SARVAM_AGENT_ID: 'Asha-1a2b', MAX_VOICE_CALLS_PER_DAY: '4' });
+Object.assign(process.env, { SARVAM_API_KEY: 'other-key', SARVAM_AGENTS_KEY: 'secret-key', SARVAM_AGENTS_URL: `http://localhost:${sarvam.address().port}`, SARVAM_ORG_ID: 'org-1', SARVAM_WORKSPACE_ID: 'space-1', SARVAM_AGENT_ID: 'Asha-1a2b', MAX_VOICE_CALLS_PER_DAY: '5' });
 const { GET } = await import('../routes/call.js');
 const health = (await import('../routes/health.js')).GET;
 const ask = (query = '') => GET(new Request(`http://localhost/api/call?for=${query}`));
@@ -23,20 +23,22 @@ test('a refusal from Sarvam is explained without its details', async () => {
   reply = { status: 403, body: { detail: 'key secret-key is not allowed' } };
   const res = await ask(), { error } = await res.json();
   assert.equal(res.status, 502);
-  assert.match(error, /SARVAM_API_KEY/);
+  assert.match(error, /SARVAM_AGENTS_KEY/);
   assert.ok(!error.includes('secret-key'));
 });
 test('an address that is not a call is refused', async () => {
   reply = { status: 200, body: { url: 'https://elsewhere.example', reference_id: 'r2' } };
   assert.equal((await ask()).status, 502);
 });
-test('the page offers calls only when an agent is set', async () => {
+test('the page offers calls only when an agent and its own key are set', async () => {
   assert.equal((await health().json()).calls, true);
-  const id = process.env.SARVAM_AGENT_ID;
-  process.env.SARVAM_AGENT_ID = '';
-  assert.equal((await health().json()).calls, false);
-  assert.equal((await ask()).status, 503);
-  process.env.SARVAM_AGENT_ID = id;
+  for (const name of ['SARVAM_AGENT_ID', 'SARVAM_AGENTS_KEY']) {
+    const kept = process.env[name];
+    process.env[name] = '';
+    assert.equal((await health().json()).calls, false);
+    assert.equal((await ask()).status, 503);
+    process.env[name] = kept;
+  }
 });
 test('calls stop at the daily limit', async () => {
   assert.equal((await ask()).status, 429);

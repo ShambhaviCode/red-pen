@@ -13,7 +13,7 @@ test('a voice note is dubbed without the key leaving the API or the voice being 
   const { id } = await (await POST(new Request('http://app/api/dub', { method: 'POST', body: form }))).json();
   assert.equal(id, 'dub-1');
   const made = seen.find((s) => s.path === '/dubbing/jobs').body;
-  assert.deepEqual([made.target_langs, made.voice_cloning], [['or-IN'], false]);
+  assert.deepEqual([made.target_langs, made.voice_cloning, made.voice_id], [['or-IN'], false, 'ishita']);
   assert.equal(seen.find((s) => s.path === '/store/dub-1').key, undefined);
   const ask = async () => (await GET(new Request(`http://app/api/dub?id=${id}`))).json();
   assert.deepEqual(await ask(), { done: false, progress: 40 });

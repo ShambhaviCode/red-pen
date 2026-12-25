@@ -32,6 +32,7 @@ export function fakeSarvam(seen = []) {
       const content = system.startsWith?.('This is a practice call') ? '{"reply":"You are right. I am sending 134.90 back.","refund":true,"tip":"Clear and calm."}'
         : system.startsWith?.('Translate the interface') ? JSON.stringify(JSON.parse(body.messages[1].content).map((l) => `«${l}»`))
         : system.startsWith?.('You are Red Pen, a talking red pen that marks bills: sharp') ? '<happy>You got back ₹134.90 this month. [LAUGH]'
+        : body.model === 'sarvam-105b' && /nothing for you/.test(system) ? '{"items":[]}'
         : Array.isArray(system) || system.startsWith('Read this bill') ? '```json\n' + JSON.stringify(BILL) + '\n```'
         : system.startsWith('Translate') ? JSON.stringify(JSON.parse(body.messages[1].content).map((l) => `[t] ${l}`))
         : system.startsWith('You are Red Pen') ? '<confused>Fifteen percent? <b>Really</b>? [LAUGH] [YAWN] I circled it.'
@@ -50,6 +51,7 @@ export function fakeSarvam(seen = []) {
     if (req.url === '/doc-ai/v1/job/j1/status') return send(200, { status: seen.filter((x) => x.path === req.url).length < 2 ? 'running' : 'completed' });
     if (req.url === '/doc-ai/v1/job/j1/results') return send(200, { documents: [{ pages: [{ blocks: [{ reading_order: 2, text: 'Total 166.75' }, { reading_order: 1, text: '<table><tr><td>Tacos</td><td>85</td></tr></table>' }] }] }] });
     const here = `http://${req.headers.host}`;
+    if (req.url === '/dubbing/jobs' && !body.voice_cloning && !body.voice_id) return send(400, { message: 'voice_id is required when voice_cloning is false' });
     if (req.url === '/dubbing/jobs') return send(200, { status: 'success', message: 'ok', data: { job_id: 'dub-1', upload_url: `${here}/store/dub-1`, expires_in_hours: 1 } });
     if (req.url === '/dubbing/jobs/dub-1/start') return send(200, { status: 'success' });
     if (req.url === '/dubbing/jobs/dub-1/live-status') { const n = seen.filter((x) => x.path === req.url).length; return send(200, { data: { job_id: 'dub-1', status: n < 2 ? 'in_progress' : 'completed', progress: n < 2 ? 40 : 100 } }); }

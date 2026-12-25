@@ -30,6 +30,19 @@ test('pasted text is read by Sarvam 105B', async () => {
   assert.equal(bill.items.length, 2);
   assert.equal(last('/v2/chat/completions').body.model, 'sarvam-105b');
 });
+test('when Sarvam 105B finds nothing in pasted text, gemma4 has a second look', async () => {
+  const from = seen.length, [status, { bill }] = await run('read', { text: 'nothing for you\nTacos 3 x 25 = 85' });
+  assert.equal(status, 200);
+  assert.equal(bill.items.length, 2);
+  const asked = seen.slice(from).filter((s) => s.path === '/v2/chat/completions').map((s) => s.body);
+  assert.deepEqual(asked.map((b) => b.model), ['sarvam-105b', 'gemma4']);
+  assert.equal(asked[0].response_format.type, 'json_schema');
+});
+test('a spoken line loses any label the model put in front', async () => {
+  const { tidy } = await import('../lib/script.js');
+  assert.equal(tidy('To speak: Well, look at that.'), 'Well, look at that.');
+  assert.equal(tidy('The pen: is red.'), 'The pen: is red.');
+});
 test('another voice model is a private setting, with the public voices behind it', async () => {
   process.env.SARVAM_TTS_MODEL = 'some-voice';
   assert.ok((await run('speak', { language: 'hi', text: 'नमस्ते', mood: 'firm' }))[1].audio);

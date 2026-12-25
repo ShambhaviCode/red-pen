@@ -22,6 +22,7 @@ Almost everything is paid online now, and almost nobody reads the bill. Fees sho
 
 - Get a message for support, or words for the counter. Send it as text, or as a voice note in your own voice, even in a language you don't speak.
 - Practise on an AI support agent who can be friendly, rushed or stubborn. It coaches you on every line.
+- Did they send a voice note you can't follow? Hear it in your own language.
 - Paste the bank message to check they took the right amount, and track refunds until they arrive.
 
 **Every month**
@@ -36,6 +37,10 @@ Almost everything is paid online now, and almost nobody reads the bill. Fees sho
 
 - The background reader reads a bill aloud and lights up each line. It keeps going while you scroll, switch screens or open another tab.
 - Drop in up to 20 bills at once. They're read in the background, and you hear when they're done and what's worth asking about.
+
+**Without opening the app**
+
+- Red Pen is also a tool for other agents. A [Sarvam Cowork agent](cowork/README.md) can go through your order emails every Monday and check each bill with the same code.
 
 **Anywhere**
 
@@ -52,7 +57,9 @@ Almost everything is paid online now, and almost nobody reads the bill. Fees sho
 | Document AI | `api/pdf.js` | Reads PDF invoices |
 | Dictate | `api/dictate.js` | Turns a spoken bill into clean text |
 | Saaras v4 | `api/ask.js`, `api/hear.js`, `api/voicenote.js` | Hears questions and practice calls, and checks the consent sentence |
-| Content Studio | `api/voicenote.js` | Speaks your message in your own voice |
+| Voice Agents | `api/call.js`, `public/js/call.js` | A spoken practice call with Asha, who defends the charge until you give her the amount and a reason |
+| Content Studio | `api/voicenote.js`, `api/dub.js` | Speaks your message in your own voice, and dubs their voice note into your language |
+| Cowork | `api/mcp.js`, `cowork/` | Lets a Cowork agent check bills with Red Pen |
 | Text to speech | `api/speak.js` | The background reader and every voice: Bulbul v4 Flash, or Sarvam's latest TTS model for voices that act |
 | Sarvam Translate | `api/words.js` | Explains each problem in Indian languages |
 
@@ -83,10 +90,13 @@ Without a key it runs a demo with made-up orders.
 
 1. Import this repository at [vercel.com/new](https://vercel.com/new). Leave the build settings alone.
 2. Add an environment variable named `SARVAM_API_KEY`.
+   For the spoken practice call, also add `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID` and `SARVAM_AGENT_ID` from [your voice agent](voice-agent/README.md).
 3. Deploy.
 
 ## Looking after credits
 
+- Dubbing costs the most, so `MAX_DUBS_PER_DAY` caps it. The default is 25.
+- Practice calls are billed by the minute, so each one stops after five and `MAX_VOICE_CALLS_PER_DAY` caps them. The default is 40.
 - `npm run bake` records the sample voices once, so visitors to the samples cost nothing.
 - Repeated explanations and voice clips are reused.
 - Each visitor has a limit, and `MAX_CALLS_PER_DAY` sets a daily one.
@@ -94,7 +104,7 @@ Without a key it runs a demo with made-up orders.
 
 ## Privacy
 
-Your bill goes to Sarvam to be read. This app doesn't store it. Your bills, savings, goal, limits and payment details stay in your own browser. Bank messages are read on your device and sent nowhere. Red Pen never moves money: payment codes open in the payer's own app.
+Your bill goes to Sarvam to be read. This app doesn't store it. A spoken practice call goes straight from your browser to Sarvam, which may keep a recording and transcript in the dashboard of whoever runs the app. Your bills, savings, goal, limits and payment details stay in your own browser. Bank messages are read on your device and sent nowhere. Red Pen never moves money: payment codes open in the payer's own app.
 
 ## Limits
 

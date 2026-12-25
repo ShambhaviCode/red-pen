@@ -10,6 +10,7 @@
     "start": "node local.js",
     "test": "node --test test/*.test.js",
     "live": "node scripts/live.js",
+    "narrate": "node scripts/narrate.js",
     "bake": "node scripts/bake.js",
     "voices": "node scripts/voice-test.js",
     "pen": "npx -y -p esbuild -p three@0.188 esbuild src/pen3d.js --bundle --minify --format=esm --outfile=public/js/pen3d.js",

@@ -19,8 +19,9 @@ if errorlevel 1 (
 )
 if not exist sarvam-check.txt (
   echo.
-  echo Testing every Sarvam product once. This takes about a minute.
+  echo Testing every Sarvam product once. This takes a few minutes, mostly for dubbing.
   call npm run live
+  call npm run narrate
 )
 start "" http://localhost:3000
 call npm start

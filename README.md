@@ -4,7 +4,7 @@
 
 ![Red Pen's front page: a big red pen beside the words Show me the bill](docs/home.jpg)
 
-[Watch the demo](https://youtu.be/SIlVrNl5po8). Built for the Sarvam Year-End Hackathon.
+**[Open Red Pen](https://red-pen-chi.vercel.app)** or [watch the demo](https://youtu.be/SIlVrNl5po8). Built for the Sarvam Year-End Hackathon.
 
 Almost everything is paid online now, and almost nobody reads the bill. Fees show up at checkout. A membership gets added. A sum is wrong. Each one is small, so nobody fights it, and it happens again next week.
 

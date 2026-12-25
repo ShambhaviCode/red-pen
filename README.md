@@ -1,25 +1,46 @@
 # Red Pen
 
-**Drop in any bill or online order, from any country. Red Pen checks the sums, circles what looks wrong and writes the message to send, in your language.**
+**Save money on every bill. Show Red Pen your cart before you pay and it finds what you shouldn't be paying. Already paid? It helps you get the money back.**
+
+![Red Pen's front page: a big red pen beside the words Show me the bill](docs/home.jpg)
 
 Built for the Sarvam Year-End Hackathon.
 
-Almost everything is paid online now, and almost nobody reads the bill. Fees show up at checkout. A membership gets added. A sum is wrong. Red Pen reads the bill properly, marks it, and helps you get it put right.
+Almost everything is paid online now, and almost nobody reads the bill. Fees show up at checkout. A membership gets added. A sum is wrong. Each one is small, so nobody fights it, and it happens again next week.
 
-## What it does
+## How it saves you money
 
-1. **Reads it.** A screenshot, photo, PDF or pasted order email, or just say it out loud.
-2. **Marks it.** A red pen circles each problem while the amount worth asking about counts up.
-3. **Reacts.** Press a button and the pen tells you what it thinks, out loud.
-4. **Helps you ask.** You get a message for support, or words for the counter. Send it as text, or as a voice note in your own voice, even in a language you don't speak.
-5. **Lets you practise.** Argue with an AI support agent who can be friendly, rushed or stubborn. It coaches you on every line until you win the refund.
-6. **Chats.** Ask the pen what fees cost you this month, or what you're still owed.
-7. **Shares it.** Send a card, split the bill to the cent, and get paid back with a UPI, European bank or PayPal QR code for each friend's exact share.
-8. **Keeps watch.** Set a monthly limit per currency and hear about it at 80%. Paste a bank message to check they took the right amount. Track refunds until they arrive.
+**Before you pay**
 
-Works in 97 languages and knows 248 countries and territories. Switch either one at any time, and the whole page follows.
+- Drop in a screenshot, photo, PDF or pasted text, or just say the bill out loud.
+- A red pen circles each charge you can avoid and tells you how. Tick it off, and it tears out of the bill while the price drops.
+- Compare the same order on two apps, and see which one is really cheaper once fees are in.
 
-Ordered it twice on purpose? Tap "It's fine, leave it" and the total and message change with you. Read wrong? Tap the line and fix it.
+![A membership charge tearing off a bill while the total drops](docs/tear.jpg)
+
+**After you paid**
+
+- Get a message for support, or words for the counter. Send it as text, or as a voice note in your own voice, even in a language you don't speak.
+- Practise on an AI support agent who can be friendly, rushed or stubborn. It coaches you on every line.
+- Paste the bank message to check they took the right amount, and track refunds until they arrive.
+
+**Every month**
+
+- See what you saved, and move it to a savings goal with a UPI or European bank code before you spend it.
+- See which charges keep coming back, what they cost you, and how to stop paying them.
+- Set a monthly limit per currency and hear about it at 80%.
+- Split a bill to the cent and get paid back with a QR code for each friend's exact share.
+- Ask the pen how to save more. It answers from your own bills.
+
+**While you do something else**
+
+- The background reader reads a bill aloud and lights up each line. It keeps going while you scroll, switch screens or open another tab.
+- Drop in up to 20 bills at once. They're read in the background, and you hear when they're done and what's worth asking about.
+
+**Anywhere**
+
+- All 195 countries plus territories, 97 languages and 167 currencies, each with its own decimals and number format. Switch any of them at any time.
+- Paid in another currency? It shows what the exchange really cost you.
 
 ## Sarvam products it uses
 
@@ -32,12 +53,14 @@ Ordered it twice on purpose? Tap "It's fine, leave it" and the total and message
 | Dictate | `api/dictate.js` | Turns a spoken bill into clean text |
 | Saaras v4 | `api/ask.js`, `api/hear.js`, `api/voicenote.js` | Hears questions and practice calls, and checks the consent sentence |
 | Content Studio | `api/voicenote.js` | Speaks your message in your own voice |
-| Text to speech | `api/speak.js` | Bulbul v4 Flash, or Sarvam's latest TTS model for voices that act |
+| Text to speech | `api/speak.js` | The background reader and every voice: Bulbul v4 Flash, or Sarvam's latest TTS model for voices that act |
 | Sarvam Translate | `api/words.js` | Explains each problem in Indian languages |
+
+All the AI in Red Pen is Sarvam's. Without a key, the demo uses prepared text and the device's own voice. Exchange rates are plain data from [ExchangeRate-API](https://www.exchangerate-api.com).
 
 ## Three rules it follows
 
-- **Models never do the maths.** Every sum is checked in plain code, in `public/js/check.js`.
+- **Models never do the maths.** Every sum is checked in plain code, in `public/js/check.js` and `public/js/money.js`. A yearly cost only shows once there's a real pattern to base it on.
 - **It never makes up a law.** Local rules are a short, sourced list for India, the UK, the US, the EU, Mexico and Brazil, each linked in the app. Everywhere else it checks the sums and suggests a question to ask.
 - **It only clones a voice whose owner agrees.** You read a consent sentence out loud, and Saaras checks it before anything is made. The recording isn't kept.
 
@@ -49,11 +72,12 @@ You need Node 20.12 or later. There is nothing to install.
 cp .env.example .env      # then paste your key from https://indus.sarvam.ai/key-management
 npm start                 # http://localhost:3000
 npm test
+npm run live              # runs every Sarvam product once, for real, and writes sarvam-check.txt
 ```
 
 On Windows you can double-click `start-windows.bat` instead.
 
-Without a key it runs a demo with four made-up orders.
+Without a key it runs a demo with made-up orders.
 
 ## Put it online
 
@@ -70,7 +94,7 @@ Without a key it runs a demo with four made-up orders.
 
 ## Privacy
 
-Your bill goes to Sarvam to be read. This app doesn't store it. Your spike, limits and payment details stay in your own browser. Bank messages are read on your device and sent nowhere. Red Pen never moves money: payment codes open in the payer's own app.
+Your bill goes to Sarvam to be read. This app doesn't store it. Your bills, savings, goal, limits and payment details stay in your own browser. Bank messages are read on your device and sent nowhere. Red Pen never moves money: payment codes open in the payer's own app.
 
 ## Limits
 

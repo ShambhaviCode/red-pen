@@ -17,6 +17,11 @@ if errorlevel 1 (
   echo Come back here when it is saved.
   pause
 )
+if not exist sarvam-check.txt (
+  echo.
+  echo Testing every Sarvam product once. This takes about a minute.
+  call npm run live
+)
 start "" http://localhost:3000
 call npm start
 pause

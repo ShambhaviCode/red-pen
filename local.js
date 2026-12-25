@@ -10,9 +10,9 @@ const envFile = fileURLToPath(new URL('./.env', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const routes = Object.fromEntries(
-  await Promise.all(['health', 'read', 'words', 'say', 'speak', 'ask', 'verdict', 'dictate', 'pdf', 'hear', 'chat', 'ui', 'voicenote'].map(async (n) => [`/api/${n}`, await import(`./api/${n}.js`)])),
+  await Promise.all(['health', 'read', 'words', 'say', 'speak', 'ask', 'verdict', 'dictate', 'pdf', 'hear', 'chat', 'ui', 'voicenote', 'rate'].map(async (n) => [`/api/${n}`, await import(`./api/${n}.js`)])),
 );
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.json': 'application/json' };
 
 async function api(req, res, handler) {
   const chunks = [];

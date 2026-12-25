@@ -1,7 +1,7 @@
 {
   "name": "red-pen",
   "version": "1.0.0",
-  "description": "Drop in any bill or online order. Red Pen checks the sums, circles what looks wrong and writes the message to send.",
+  "description": "Save money on every bill. Red Pen finds what you shouldn't pay before you pay it, and helps you get it back after.",
   "type": "module",
   "private": true,
   "engines": { "node": ">=20.12" },
@@ -9,6 +9,7 @@
     "dev": "node local.js",
     "start": "node local.js",
     "test": "node --test test/*.test.js",
+    "live": "node scripts/live.js",
     "bake": "node scripts/bake.js",
     "voices": "node scripts/voice-test.js",
     "pen": "npx -y -p esbuild -p three@0.188 esbuild src/pen3d.js --bundle --minify --format=esm --outfile=public/js/pen3d.js",

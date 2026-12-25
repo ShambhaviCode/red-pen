@@ -49,15 +49,26 @@ async function refresh() {
       part.forEach((k, j) => { words[k] = lines[j]; });
       nodes.forEach(put);
     }
-    store.set(`redpen.ui.${mine}`, JSON.stringify(words));
+    store.set(`redpen.ui.${mine}`, JSON.stringify(Object.fromEntries(Object.entries(words).filter(([, line]) => line)))); // a missing line is asked for again next time
   } catch (err) { if (mine === lang) { missing.forEach((k) => { words[k] ??= null; }); toast(err.message, true); } }
 }
 
-/** Translates one line for places the watcher leaves alone, such as the chat. */
+/** Translates one line for places the watcher leaves alone, such as the chat. Lines asked for together travel together. */
+let queue = new Map(), sending = null;
+function ask(key) {
+  if (!sending) sending = new Promise((done) => setTimeout(done, 40)).then(async () => {
+    const mine = lang, keys = [...queue.keys()];
+    queue = new Map(); sending = null;
+    const { lines } = await api('ui', { language: mine, lines: keys });
+    if (mine === lang) keys.forEach((k, i) => { words[k] = lines[i]; });
+  });
+  queue.set(key, true);
+  return sending;
+}
 export async function t(text) {
   if (lang === 'en' || !env.live) return text;
   const { key, parts } = split(text), mine = lang;
-  if (!words[key]) try { words[key] = (await api('ui', { language: mine, lines: [key] })).lines[0]; } catch { return text; }
+  if (!words[key]) try { await ask(key); } catch { return text; }
   return mine === lang && words[key] ? fill(words[key], parts) : text;
 }
 

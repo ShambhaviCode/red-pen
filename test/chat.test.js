@@ -21,6 +21,22 @@ test('the pen answers from notes, with directions kept off the screen', async ()
   assert.equal(d.reply, 'You got back ₹134.90 this month.');
   assert.equal((await run('chat', { mode: 'pen', turns: [] }))[0], 400);
 });
+test('the chat can run the site, but only with actions it knows', async () => {
+  const ask = async (words) => (await run('chat', { mode: 'pen', language: 'en', notes: '{}', turns: [{ who: 'you', text: words }] }))[1];
+  const tamil = await ask('Tamil, please');
+  assert.deepEqual([tamil.reply, tamil.action, tamil.value], ['சரி, இனி தமிழ்.', 'language', 'ta']);
+  assert.deepEqual(((d) => [d.action, d.value])(await ask('Show me a sample')), ['sample', 'mumbai']);
+  assert.equal((await ask('Speak Klingon')).action, undefined);
+  assert.equal((await ask('How much did I get back?')).action, undefined);
+});
+test('the greeting is cached for everyone, one per language', async () => {
+  const { GET } = await import('../routes/hello.js');
+  const r = await GET(new Request('http://app/api/hello?lang=ta')), d = await r.json();
+  assert.match(r.headers.get('Cache-Control'), /s-maxage/);
+  assert.match(d.text, /^«Hi, I’m Red Pen/);
+  assert.ok(d.audio);
+  assert.equal((await (await GET(new Request('http://app/api/hello?lang=fr'))).json()).audio, null);
+});
 test('the interface translates to any language, and amounts survive', async () => {
   assert.deepEqual((await run('ui', { language: 'sw', lines: ['Copy', 'Plus {0} of tax', 'I’ll help'] }))[1].lines, ['«Copy»', '«Plus {0} of tax»', '«I’ll help»']);
   assert.equal(last('/v2/chat/completions').body.model, 'gemma4');

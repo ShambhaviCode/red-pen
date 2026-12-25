@@ -32,7 +32,7 @@ export function fakeSarvam(seen = []) {
       const system = body.messages[0].content;
       const content = system.startsWith?.('This is a practice call') ? '{"reply":"You are right. I am sending 134.90 back.","refund":true,"tip":"Clear and calm."}'
         : system.startsWith?.('Translate the interface') ? JSON.stringify(Object.fromEntries(JSON.parse(body.messages[1].content).filter((l) => !/^Forget/.test(l) && !(/^Once/.test(l) && !asked.has(l) && asked.add(l))).map((l) => [l.replace('’', "'"), /^Lose/.test(l) ? 'x' : `«${l}»`])))
-        : system.startsWith?.('You are Red Pen, a talking red pen that marks bills: sharp') ? '<happy>You got back ₹134.90 this month. [LAUGH]'
+        : system.startsWith?.('You are Red Pen, a talking red pen that marks bills: sharp') ? /tamil/i.test(body.messages.at(-1).content) ? '{"reply":"<happy>சரி, இனி தமிழ்.","action":"language","value":"ta"}' : /sample/i.test(body.messages.at(-1).content) ? '{"reply":"Here is one.","action":"sample","value":"paris"}' : /klingon/i.test(body.messages.at(-1).content) ? '{"reply":"I can’t speak that one yet.","action":"language","value":"tlh"}' : '<happy>You got back ₹134.90 this month. [LAUGH]'
         : /skipped some/.test(system) ? JSON.stringify({ ...BILL, shop: '', currency: 'INR', total: null })
         : body.model === 'sarvam-105b' && /nothing for you/.test(system) ? '{"items":[]}'
         : Array.isArray(system) || system.startsWith('Read this bill') ? '```json\n' + JSON.stringify(BILL) + '\n```'

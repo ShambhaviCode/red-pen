@@ -13,12 +13,13 @@ import * as rate from '../routes/rate.js';
 import * as read from '../routes/read.js';
 import * as say from '../routes/say.js';
 import * as speak from '../routes/speak.js';
+import * as subs from '../routes/subs.js';
 import * as ui from '../routes/ui.js';
 import * as verdict from '../routes/verdict.js';
 import * as voicenote from '../routes/voicenote.js';
 import * as words from '../routes/words.js';
 
-const routes = { ask, call, chat, dictate, dub, health, hear, hello, mcp, pdf, rate, read, say, speak, ui, verdict, voicenote, words };
+const routes = { ask, call, chat, dictate, dub, health, hear, hello, mcp, pdf, rate, read, say, speak, subs, ui, verdict, voicenote, words };
 
 async function serve(request) {
   const name = new URL(request.url).pathname.split('/')[2];

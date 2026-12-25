@@ -6,6 +6,13 @@
 
 **[Open Red Pen](https://red-pen-chi.vercel.app)** or [watch the demo](https://youtu.be/SIlVrNl5po8). Built for the Sarvam Year-End Hackathon.
 
+**Try it in a minute**
+
+1. Open the site and tap **Food order**. The bill prints, and the pen circles what you shouldn't pay.
+2. Tick a charge off. It tears out of the bill, and the price drops.
+3. Tap **Hear the pen's verdict**, then open the pink slip under it to see which Sarvam product did what.
+4. Now try your own: **Add a bill**, or **Paste the text** of any order.
+
 Almost everything is paid online now, and almost nobody reads the bill. Fees show up at checkout. A membership gets added. A sum is wrong. Each one is small, so nobody fights it, and it happens again next week.
 
 ## How it saves you money
@@ -73,7 +80,11 @@ Pick one from the language menu. The screens, the explanations and the message t
 | Text to speech | `routes/speak.js` | The background reader and every voice: Bulbul v4 Flash, or Sarvam's latest TTS model for voices that act |
 | Sarvam Translate | `routes/words.js` | Explains each problem in Indian languages |
 
-All the AI in Red Pen is Sarvam's. Without a key, the demo uses prepared text and the device's own voice. Exchange rates are plain data from [ExchangeRate-API](https://www.exchangerate-api.com).
+All the AI in Red Pen is Sarvam's. Without a key, or if Sarvam can't be reached, pasted bills are still read by plain code on your device (`public/js/scan.js`), and the demo uses the device's own voice. Exchange rates are plain data from [ExchangeRate-API](https://www.exchangerate-api.com).
+
+![The pink work slip, listing plain code, Sarvam 105B, Prism and the voice model with what each one did](docs/slip.jpg)
+
+**You can see them work.** Every bill comes with a pink work slip. It lists each Sarvam product that worked on that bill, what it did and how long it took. The server measures the times (`lib/work.js`), and a product only appears if it was really called.
 
 ## Three rules it follows
 
@@ -94,13 +105,13 @@ npm run live              # runs every Sarvam product once, for real, and writes
 
 On Windows you can double-click `start-windows.bat` instead.
 
-Without a key it runs a demo with made-up orders.
+Without a key it runs a demo: sample orders, and any bill you paste as text. Photos, PDFs, speech and translation need the key.
 
 ## Put it online
 
 1. Import this repository at [vercel.com/new](https://vercel.com/new). Leave the build settings alone.
 2. Add an environment variable named `SARVAM_API_KEY`.
-   For the spoken practice call, also add `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID` and `SARVAM_AGENT_ID` from [your voice agent](voice-agent/README.md).
+   For the spoken practice call, also add `SARVAM_AGENTS_KEY`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID` and `SARVAM_AGENT_ID` from [your voice agent](voice-agent/README.md).
 3. Deploy.
 
 ## Looking after credits

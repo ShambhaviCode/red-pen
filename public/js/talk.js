@@ -10,7 +10,7 @@ import { confetti } from './card.js';
 import { SAMPLES } from './samples.js';
 import { check, toAsk, taxOnTop } from './check.js';
 import * as spike from './spike.js';
-import { ring, speaks } from './call.js';
+import { ring, speaks, hear } from './call.js';
 
 let mode = 'pen', level = 'busy', turns = [], busy = false, won = false, stopMic = null, session = 0, line = null, steady = false;
 const LEVELS = { easy: 'Friendly', busy: 'In a rush', stubborn: 'Stubborn' };
@@ -135,6 +135,9 @@ async function call() {
   turns = []; won = false;
   $('chatLog').replaceChildren();
   $('chatChips').hidden = true;
+  const hint = h('p', { class: 'fine' });
+  $('chatLog').append(hint);
+  t(`Asha will ask what went wrong. Say the amount, ${money(amount(d), d.bill.currency)}, and your reason. She pushes back, so stay with it.`).then((words) => { hint.textContent = words; });
   const says = h('p', { 'aria-live': 'polite' }, SAYS.connecting), mute = h('button', { type: 'button', class: 'plate small', 'aria-pressed': 'false' }, 'Mute me'), end = h('button', { type: 'button', class: 'plate hang' }, 'Hang up');
   bar.classList.add('live');
   bar.replaceChildren(h('span', { class: 'wave', html: BARS, 'aria-hidden': 'true' }), says, mute, end);
@@ -149,8 +152,14 @@ async function call() {
       onLevel: (who, v) => bar.style.setProperty('--loud', v.toFixed(2)),
       onLine: (who, words) => {
         if (mine !== session) return;
-        const last = turns.at(-1);
-        if (last?.who === who && last.el) { last.text += ` ${words}`; last.el.querySelector('p').textContent = last.text; $('chatLog').scrollTo({ top: 1e6 }); } else { const turn = { who, text: words }; turn.el = add(turn); }
+        // A sentence can still be growing after Asha has started to answer it.
+        const last = turns.at(-1), before = turns.at(-2);
+        const own = last?.who === who ? last : who === 'you' && before?.who === who && Date.now() - before.at < 8000 ? before : null;
+        const said = own ? hear(own.said, words) : [words];
+        if (!own || (own !== last && said.length > own.said.length)) { const turn = { who, text: words, said: [words], at: Date.now() }; turn.el = add(turn); return; }
+        Object.assign(own, { said, text: said.join(' '), at: Date.now() });
+        own.el.querySelector('p').textContent = own.text;
+        $('chatLog').scrollTo({ top: 1e6 });
       },
       onEnd: (why) => {
         line = null;

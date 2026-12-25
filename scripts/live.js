@@ -9,7 +9,7 @@ console.error = () => {}; // problems go in the report instead
 
 const lib = await import('../lib/sarvam.js');
 const route = async (name, payload, type = 'application/json') => {
-  const { POST } = await import(`../api/${name}.js`);
+  const { POST } = await import(`../routes/${name}.js`);
   const body = payload instanceof FormData || payload instanceof Uint8Array ? payload : JSON.stringify(payload);
   const res = await POST(new Request(`http://local/api/${name}?language=en`, { method: 'POST', headers: payload instanceof FormData ? {} : { 'Content-Type': type }, body }));
   const data = await res.json();

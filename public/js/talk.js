@@ -11,7 +11,7 @@ import { check, toAsk, taxOnTop } from './check.js';
 import * as spike from './spike.js';
 import { ring, speaks } from './call.js';
 
-let mode = 'pen', level = 'busy', turns = [], busy = false, won = false, stopMic = null, session = 0, line = null;
+let mode = 'pen', level = 'busy', turns = [], busy = false, won = false, stopMic = null, session = 0, line = null, steady = false;
 const LEVELS = { easy: 'Friendly', busy: 'In a rush', stubborn: 'Stubborn' };
 let hooks;
 
@@ -91,8 +91,11 @@ async function send(text, spoken = false) {
   dots.remove();
   busy = false;
   if (!d || mine !== session) return;
+  // Switching language happens first, so the answer is spoken in the new one. The chat stays as it is.
+  if (d.action === 'language') { steady = true; hooks.act('language', d.value); steady = false; $('chatChips').hidden = true; }
   const turn = { who: 'them', text: d.reply, script: d.script, tip: d.tip, lang: env.live ? env.lang : 'en' }, el = add(turn);
-  if (spoken) turn.play.click();
+  if (spoken || hooks.voiceOn()) turn.play.click();
+  if (d.action && d.action !== 'language') follow(d, el, mine);
   if (d.refund && !won) {
     won = true;
     el.classList.add('won');
@@ -102,6 +105,13 @@ async function send(text, spoken = false) {
     $('chatLog').scrollTo({ top: 1e6 });
     confetti(el);
   }
+}
+
+/** Does what was asked. Adding a bill opens a file window, and browsers only allow that from a real tap. */
+function follow({ action, value }, el, mine) {
+  const go = () => { if (action === 'practice') return openTalk('practice'); $('talk').close(); hooks.act(action, value); };
+  if (action === 'add_bill') return el.append(h('button', { type: 'button', class: 'plate small does', onclick: go }, 'Add a bill'));
+  setTimeout(() => { if (mine === session && $('talk').open) go(); }, still.matches ? 400 : 1500);
 }
 
 // The spoken version of the practice: a call with the Sarvam voice agent.
@@ -174,10 +184,11 @@ async function begin() {
   $('chatLevels').hidden = !practice;
   $('chatLevels').replaceChildren(h('span', {}, 'The agent is'), ...Object.entries(LEVELS).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(k === level), onclick: () => { level = k; begin(); } }, n)));
   const d = practice ? dispute() : null;
-  $('chatWhat').textContent = practice ? `Practice only, nobody real is listening. You’re asking for ${money(amount(d), d.bill.currency)} back.` : 'Ask about your spending, fees, refunds or the bill you have open.';
+  $('chatWhat').textContent = practice ? `Practice only, nobody real is listening. You’re asking for ${money(amount(d), d.bill.currency)} back.` : env.live ? 'Ask about your money, or tell me what to do. I can switch language, open a sample or show your savings.' : 'Ask about your spending, fees, refunds or the bill you have open.';
+  const other = env.lang === 'hi' ? 'Switch to English' : 'Switch to Hindi';
   const chips = practice
     ? d.flags.filter((f) => f.amount > 0 && !f.fine).slice(0, 3).map((f) => f.ask)
-    : ['How much did I get back?', 'How can I save more?', 'What do fees cost me?'];
+    : env.live ? ['How can I save more?', 'What is a platform fee?', 'Show me a sample bill', other] : ['How much did I get back?', 'How can I save more?', 'What do fees cost me?'];
   $('chatChips').hidden = false;
   $('chatChips').replaceChildren(...await Promise.all(chips.map(async (c) => { const words = await t(c); return h('button', { type: 'button', 'data-raw': true, onclick: () => send(words) }, words); })));
   const hello = await t(practice ? 'Hello, you’ve reached support. This is Asha. How can I help?' : 'Go on, ask me anything about your bills. I’ve seen things.');
@@ -210,12 +221,17 @@ export function setupTalk(given) {
   $('chatMic').innerHTML = MIC;
   $('chatMic').onclick = mic;
   $('askPen').onclick = () => openTalk('pen');
+  $('askMic').innerHTML = MIC;
+  $('askMic').onclick = async () => { await openTalk('pen'); if (!stopMic) mic(); };
+  $('askBar').onsubmit = async (e) => { e.preventDefault(); const f = $('askText'), said = f.value; f.value = ''; await openTalk('pen'); send(said); };
   $('talk').addEventListener('close', () => { session++; endCall(); hooks.hush(); stopMic?.().catch(() => {}); stopMic = null; });
 }
-export function openTalk(which) {
+export async function openTalk(which) {
+  hooks.hush();
   mode = which;
-  begin();
+  const ready = begin();
   if (!$('talk').open) $('talk').showModal();
   $('chatInput').focus();
+  await ready;
 }
-export const talkLanguageChanged = () => { if ($('talk').open) begin(); };
+export const talkLanguageChanged = () => { if ($('talk').open && !steady) begin(); };

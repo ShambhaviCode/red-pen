@@ -33,4 +33,5 @@ export function worldPicker(onChange) {
   $('worldFind').oninput = draw;
   $('place').onclick = () => { $('worldFind').value = ''; draw(); $('world').showModal(); };
   label();
+  return set;
 }

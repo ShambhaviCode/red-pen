@@ -57,10 +57,14 @@ export const micProblem = (err) =>
   : err.message;
 
 // ---- Playback: Sarvam's voices. Only the demo, which has no key, uses the device's own ----
+// One player for every clip: once a tap has unlocked it, a phone lets it speak again later.
+const player = new Audio();
 let audio = null;
 let finish = null;
+const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+export function unlock() { if (audio) return; player.src = SILENCE; player.play().catch(() => {}); }
 export function hush() {
-  audio?.pause();
+  if (audio) { player.onended = player.onerror = null; player.pause(); }
   audio = null;
   globalThis.speechSynthesis?.cancel();
   finish?.();
@@ -73,9 +77,10 @@ export function say(text, lang, mp3) {
   return new Promise((resolve) => {
     finish = () => resolve(true);
     if (mp3) {
-      audio = new Audio(`data:audio/mpeg;base64,${mp3}`);
-      audio.onended = audio.onerror = hush;
-      audio.play().catch(hush);
+      audio = player;
+      player.src = `data:audio/mpeg;base64,${mp3}`;
+      player.onended = player.onerror = hush;
+      player.play().catch((err) => { if (err.name !== 'AbortError') hush(); });
       return;
     }
     if (env.live) { finish = null; return resolve(false); }

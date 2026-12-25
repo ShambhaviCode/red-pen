@@ -19,6 +19,7 @@ import { convert } from './rates.js';
 import { setupTalk, openTalk, talkLanguageChanged } from './talk.js';
 import { crew, newSlip } from './crew.js';
 import { scan } from './scan.js';
+import { setupGuide, tell, greetAgain, voiceOn } from './guide.js';
 import * as spike from './spike.js';
 
 const dir = (l) => (isRtl(l) ? 'rtl' : 'ltr');
@@ -175,6 +176,7 @@ async function result(mine, redo = false) {
       ...[limitLine(now.id, now.bill)].filter(Boolean), verdict('clean'), crew, askBox(), ...(now.stage === 'paid' ? [bankBox(now.bill), theirReply()] : []), h('div', { class: 'done-wrap' }, doneBox()), now.more, smallPrint());
     paintVersus(versus);
     showVersus();
+    if (!redo) tell('The sums are right. Nothing to take off.');
     return;
   }
   const ui = now.ui = { sum: h('div', { class: 'sum' }), head: h('h2'), extra: h('p', { class: 'extra' }), limit: h('div'), fx: h('p', { class: 'extra' }), list: h('ol', { class: 'flags' }), say: h('section', { class: 'say' }), done: h('div', { class: 'done-wrap' }), versus: h('div') };
@@ -197,7 +199,9 @@ async function result(mine, redo = false) {
     shown = cents(shown + found.flags[i].amount + (withTax ? found.flags[i].tax || 0 : 0));
     countUp(ui.sum, from, shown, mine);
   });
-  if (mine === job && $('side').contains(ui.sum)) totals();
+  if (mine !== job || !$('side').contains(ui.sum)) return;
+  totals();
+  if (total > 0) tell(now.stage === 'before' ? `You don’t have to pay ${money(cents(total + taxOnTop(found.flags)))} of this. I circled why.` : `Ask for ${money(total)} back. I wrote the message for you.`);
 }
 
 const stageSwitch = (keep) => (keep && now.sw ? now.sw : (now.sw = h('div', { class: 'switch stage', role: 'group', 'aria-label': 'Have you paid?' }, ...[['before', 'Not paid yet'], ['paid', 'Already paid']].map(([v, t]) =>
@@ -667,7 +671,7 @@ function settle(saved, how = 'back') {
     h('div', { class: 'row-buttons' }, h('button', { class: 'plate', onclick: () => openSpike(now.id) }, saved > 0 ? 'Add it to my savings' : 'See my savings'), h('button', { class: 'quiet', onclick: () => { now.party = party; result(job, mineKept); } }, 'Back to the bill'), h('button', { class: 'quiet', onclick: goHome }, 'Check another'))));
   paintSplit();
   $('side').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' });
-  if (saved > 0) setTimeout(() => mine === job && confetti(head), 260);
+  if (saved > 0) { setTimeout(() => mine === job && confetti(head), 260); tell(mineKept ? `You kept ${money(saved)}. That’s how it’s done.` : `You got ${money(saved)} back. That’s how it’s done.`); }
 }
 const smallPrint = () => h('p', { class: 'fine' }, `${live ? '' : 'You’re in the demo. Pasted bills are read on your device, and the voice is your device’s own. '}${live ? 'Voices are AI-generated. ' : ''}Red Pen can misread a bill, so compare before you send anything. It isn’t legal advice.`);
 
@@ -874,21 +878,30 @@ $('sayBill').onclick = async () => {
   } catch (err) { toast(micProblem(err), true); }
 };
 $('stage').querySelectorAll('button').forEach((b) => { b.onclick = () => setStage(b.dataset.stage); });
-$('openSpike').onclick = () => openSpike();
+$('openSpike').onclick = () => { openSpike(); const total = savedWords(); tell(total ? `You’ve saved ${total} so far. Keep going.` : 'Nothing saved yet. Show me a bill and we’ll start.', 'spike'); };
 $('photoClip').onclick = () => $('photoView').showModal();
 document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => start({ id: `sample-${b.dataset.sample}`, sample: b.dataset.sample, bill: structuredClone(SAMPLES[b.dataset.sample].bill) })));
-worldPicker((what) => {
+const place = worldPicker((what) => {
   if (what === 'country') { if ($('spike').open) openSpike(); if (now?.ui && $('side').contains(now.ui.list)) totals(); return; }
   lang = env.lang;
   hush();
   setLanguage(lang);
   talkLanguageChanged();
+  greetAgain();
   if (now?.ui && $('side').contains(now.ui.list)) { drawFlags(now.ui.list); fillSay(now.ui.say); }
   if (!live && lang !== 'en') toast('Switching the whole page needs the live app with a Sarvam key. The demo has messages in हिन्दी, Español and Français.');
 });
 setupReader();
-setupTalk({ hush, voice, talk, limits, current: () => (document.body.dataset.view === 'counter' && now?.flags ? now : null) });
-ready.then(() => { if (lang !== 'en') setLanguage(lang); lateRefunds(); });
+/** What the chat can do on the site when somebody asks for it. */
+const ACTIONS = {
+  language: (code) => place('lang', code),
+  savings: () => openSpike(),
+  sample: (which) => document.querySelector(`[data-sample="${which || 'mumbai'}"]`).click(),
+  add_bill: () => $('shoot').click(),
+  read_aloud: () => (now?.flags && document.body.dataset.view === 'counter' ? readBillAloud() : toast('Open a bill first, then I can read it out.')),
+};
+setupTalk({ act: (name, value) => ACTIONS[name]?.(value), voiceOn, hush, voice, talk, limits, current: () => (document.body.dataset.view === 'counter' && now?.flags ? now : null) });
+ready.then(() => { if (lang !== 'en') setLanguage(lang); lateRefunds(); setupGuide(); });
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dropping'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });

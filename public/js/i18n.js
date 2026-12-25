@@ -84,19 +84,32 @@ export function setLanguage(next) {
   headline();
 }
 
-/** The headline moves as one sentence, because word order differs. The brackets come back around the word to circle. */
+/** The headline moves as one sentence, because word order differs. The brackets mark the word to circle. */
+const HEADLINE = {
+  hi: '[बिल] दिखाइए।', bn: '[বিল] দেখান।', ta: '[பில்லைக்] காட்டுங்கள்.', te: '[బిల్లు] చూపించండి.', mr: '[बिल] दाखवा.', gu: '[બિલ] બતાવો.', kn: '[ಬಿಲ್] ತೋರಿಸಿ.', ml: '[ബിൽ] കാണിക്കൂ.', pa: '[ਬਿੱਲ] ਦਿਖਾਓ।', od: '[ବିଲ୍] ଦେଖାନ୍ତୁ।', ur: '[بل] دکھائیں۔',
+  es: 'Muéstrame la [cuenta].', fr: 'Montre-moi la [facture].', pt: 'Me mostre a [conta].', de: 'Zeig mir die [Rechnung].', it: 'Fammi vedere il [conto].', id: 'Tunjukkan [tagihannya].', ja: '[請求書]を見せて。', ar: 'أرني [الفاتورة].',
+};
 const h1 = document.querySelector('h1'), inEnglish = h1.innerHTML;
 async function headline() {
-  const mine = lang, line = await t('Show me the [bill].');
+  const mine = lang, line = HEADLINE[lang] || await t('Show me the [bill].');
   if (mine !== lang) return;
   const [, before, word, after] = line.match(/^(.*)\[(.+)\](.*)$/) || [];
   h1.innerHTML = inEnglish;
-  h1.classList.remove('script');
+  h1.className = h1.style = h1.dir = '';
   if (lang === 'en' || !word || line === 'Show me the [bill].') return;
   const ring = h1.querySelector('.ring'), svg = ring.querySelector('svg');
-  ring.replaceChildren(word, svg);
-  h1.replaceChildren(before, ring, after);
+  const end = /^\p{P}+$/u.test(after) ? after : ''; // a full stop stays beside its word
+  ring.replaceChildren(word + end, svg);
+  h1.replaceChildren(before, ring, end ? '' : after);
+  h1.dir = isRtl(lang) ? 'rtl' : 'ltr';
   h1.classList.toggle('script', /[^\u0000-\u024f\u2000-\u206f]/.test(line)); // the sign lettering only covers Latin
+  // Long words shrink until the longest one fits beside the pen, or on the phone.
+  await document.fonts.load('60px Shrikhand').catch(() => {});
+  if (mine !== lang) return;
+  h1.style.width = 'min-content';
+  const room = Math.min(780, innerWidth > 900 ? innerWidth * 0.64 : innerWidth - 60);
+  h1.style.setProperty('--fit', Math.min(1, room / h1.offsetWidth).toFixed(3));
+  h1.style.width = '';
 }
 
 new MutationObserver((list) => {

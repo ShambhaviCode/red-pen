@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Red Pen: check any bill before you pay</title>
-<meta name="description" content="Drop in any bill or online order. Red Pen checks the sums, circles what looks wrong and writes the message to send, in your language.">
+<title>Red Pen: save money on every bill</title>
+<meta name="description" content="Drop in any cart or bill. Red Pen finds what you shouldn’t pay, helps you take it off before you pay, or gets it back after.">
 <meta name="theme-color" content="#ffc71f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffc71f'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='8' fill='none' stroke='%23d61f3b' stroke-width='3.5' transform='rotate(-14 16 16)'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,19 +16,21 @@
   <button class="logo" id="home" aria-label="Red Pen, back to the front">Red Pen</button>
   <div class="sign-tools">
     <button class="plate small" id="place" aria-label="Change country and language"></button>
-    <button class="plate small" id="openSpike">My spike <span id="spikeCount"></span></button>
+    <button class="plate small" id="openSpike">My savings <span id="spikeCount" class="num"></span></button>
   </div>
 </header>
 
 <section class="shutter" id="shutter" aria-label="Start">
   <div class="painted">
     <h1>Show me<br>the <span class="ring">bill.<svg viewBox="0 0 300 170" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M236 26C176 2 62 8 24 56c-34 44 6 92 108 98 98 6 160-26 156-74C284 34 196 10 112 20"/></svg></span></h1>
-    <p class="lead">Drop in a screenshot, PDF or order email from anywhere. I check the sums, circle what looks wrong, and write the message to send.</p>
+    <p class="lead">I find the money you shouldn’t pay. Show me before you pay and you keep it. Already paid? I’ll help you get it back.</p>
+    <div class="switch stage" id="stage" role="group" aria-label="Have you paid?"><button type="button" data-stage="before" aria-pressed="true">Not paid yet</button><button type="button" data-stage="paid" aria-pressed="false">Already paid</button></div>
+    <p class="rival-note" id="rivalNote" hidden></p>
     <div class="row-buttons">
       <button class="plate big wet" id="shoot">Add a bill<span class="drips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
       <button class="plate white" id="pasteText">Paste the text</button>
     </div>
-    <input type="file" id="file" accept="image/*,application/pdf" hidden>
+    <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
     <div class="posters" role="group" aria-label="Try a sample order">
       <button class="poster" data-sample="mumbai"><b>Food order</b><small>Mumbai</small><span>₹1,071.15</span><i>Try this one</i></button>
       <button class="poster" data-sample="berlin"><b>World food</b><small>Berlin</small><span>€81.18</span><i>Try this one</i></button>
@@ -53,7 +55,7 @@
   <section class="side" id="side" aria-live="polite"></section>
 </main>
 
-<button class="ask-pen" id="askPen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>Ask the pen</span></button>
+<button class="ask-pen" id="askPen" aria-label="Ask the pen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span>Ask the pen</span></button>
 
 <dialog id="world" class="sheet wide">
   <form method="dialog"><button class="plate small">Done</button></form>
@@ -114,6 +116,13 @@
   <form method="dialog"><button class="plate small">Close</button></form>
   <div id="spikeBody"></div>
 </dialog>
+
+<div class="reader" id="reader" role="region" aria-label="Background reader" hidden>
+  <button id="readerBack" aria-label="Back one"></button><button id="readerPlay" class="go" aria-label="Play"></button><button id="readerNext" aria-label="Next"></button>
+  <p id="readerNow" data-raw></p>
+  <button id="readerSpeed" aria-label="Speed">1×</button><button id="readerClose" aria-label="Stop reading"></button>
+</div>
+<div class="pile" id="pile" role="status" hidden><p id="pileWords"></p></div>
 
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="js/app.js"></script>

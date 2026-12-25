@@ -1,7 +1,8 @@
 // The chat drawer: ask the pen about your spending, or practise a refund against a support agent.
 import { $, h, env, api, toast, money, MIC, BARS, still } from './kit.js';
-import { record, micProblem, listenHere } from './voice.js';
-import { summary } from './money.js';
+import { record, micProblem } from './voice.js';
+import { digits, roundTo } from './currency.js';
+import { summary, leaks, goal } from './money.js';
 import { INDIAN, isRtl } from './world.js';
 import { t } from './i18n.js';
 import { confetti } from './card.js';
@@ -20,12 +21,12 @@ function dispute() {
   const bill = SAMPLES.mumbai.bill, { flags } = check(bill, (n) => money(n, bill.currency));
   return { bill, flags, sampled: true };
 }
-const amount = (d) => Math.round((toAsk(d.flags) + taxOnTop(d.flags)) * 100) / 100;
+const amount = (d) => roundTo(toAsk(d.flags) + taxOnTop(d.flags), digits(d.bill.currency));
 
 function notes() {
   if (mode === 'practice') { const d = dispute(); return `Order from ${d.bill.shop}. Total in dispute: ${money(amount(d), d.bill.currency)}.\n${d.flags.filter((f) => f.amount > 0 && !f.fine).map((f) => `- ${f.ask}`).join('\n')}`; }
   const open = hooks.current();
-  return JSON.stringify({ all_bills_by_currency: summary(spike.all()), monthly_limits: hooks.limits(), bill_open_now: open ? { shop: open.bill.shop, currency: open.bill.currency, items: open.bill.items, charges: open.bill.charges, total: open.bill.total, problems: open.flags.map((f) => ({ what: f.title, why: f.why, amount: f.amount, rule: f.rule })) } : null });
+  return JSON.stringify({ all_bills_by_currency: summary(spike.all()), monthly_limits: hooks.limits(), savings_goal: goal(), money_leaks: leaks(spike.all()).slice(0, 5), bill_open_now: open ? { shop: open.bill.shop, currency: open.bill.currency, items: open.bill.items, charges: open.bill.charges, total: open.bill.total, problems: open.flags.map((f) => ({ what: f.title, why: f.why, amount: f.amount, rule: f.rule })) } : null });
 }
 
 // Without a key the demo still answers, from fixed rules and in English.
@@ -39,9 +40,11 @@ function scripted(said) {
     return { reply: `You’re right, I can see it. I’m sending ${sum} back to your original payment method.`, refund: true, tip: 'Clear amount, clear reason, calm tone. That works on real calls too.' };
   }
   const s = summary(spike.all()), all = Object.entries(s);
-  if (!all.length) return { reply: 'Your spike is empty, so I have nothing to gossip about yet. Check a bill first, then ask me again.' };
+  if (!all.length) return { reply: 'You haven’t kept any bills yet, so I have nothing to gossip about. Check a bill first, then ask me again.' };
   const say = (f) => all.map(([c, x]) => f(x, c)).filter(Boolean).join(' ');
-  if (/back|refund|sav/i.test(said)) return { reply: say((x, c) => `You got ${money(x.got_back, c)} back${x.waiting_for ? `, and you’re waiting for ${money(x.waiting_for, c)}` : ''}.`) };
+  if (/more|cheaper|cut|less|tip/i.test(said)) { const l = leaks(spike.all())[0]; return { reply: l ? `Start with ${l.name}. It has cost you ${money(l.sum, l.currency)} so far. ${l.tip}` : 'I can’t see a charge worth cutting yet. Check a few more bills and ask me again.' }; }
+  if (/sav/i.test(said)) return { reply: say((x, c) => `You saved ${money(x.saved_in_total, c)}.`) };
+  if (/back|refund/i.test(said)) return { reply: say((x, c) => `You got ${money(x.got_back, c)} back${x.waiting_for ? `, and you’re waiting for ${money(x.waiting_for, c)}` : ''}.`) };
   if (/fee|charge|deliver/i.test(said)) return { reply: say((x, c) => { const top = Object.entries(x.fees).sort((a, b) => b[1] - a[1])[0]; return top && `Extras cost you ${money(x.fees_total, c)}. The biggest was ${top[0]}, ${money(top[1], c)}.`; }) || 'No extra fees so far.' };
   if (/spen|month|limit|total|paid/i.test(said)) return { reply: say((x, c) => `You’ve paid ${money(x.paid_this_month, c)} this month across ${x.bills} ${x.bills === 1 ? 'bill' : 'bills'}.`) };
   return { reply: 'In the demo I can talk about your spending, your refunds and your fees. Ask me about one of those.' };
@@ -113,7 +116,7 @@ async function begin() {
   $('chatWhat').textContent = practice ? `Practice only, nobody real is listening. You’re asking for ${money(amount(d), d.bill.currency)} back.` : 'Ask about your spending, fees, refunds or the bill you have open.';
   const chips = practice
     ? d.flags.filter((f) => f.amount > 0 && !f.fine).slice(0, 3).map((f) => f.ask)
-    : ['How much did I get back?', 'What do fees cost me?', 'How much have I paid this month?'];
+    : ['How much did I get back?', 'How can I save more?', 'What do fees cost me?'];
   $('chatChips').hidden = false;
   $('chatChips').replaceChildren(...await Promise.all(chips.map(async (c) => { const words = await t(c); return h('button', { type: 'button', 'data-raw': true, onclick: () => send(words) }, words); })));
   const hello = await t(practice ? 'Hello, you’ve reached support. This is Asha. How can I help?' : 'Go on, ask me anything about your bills. I’ve seen things.');
@@ -132,15 +135,10 @@ async function mic() {
   }
   hooks.hush();
   try {
-    if (env.live && (env.lang === 'en' || INDIAN.includes(env.lang))) {
-      stopMic = await record({ onLevel: (v) => button.style.setProperty('--loud', v), onLimit: mic });
-      button.setAttribute('aria-pressed', 'true');
-    } else {
-      // Languages Saaras doesn't cover use the browser's own dictation, where it has one.
-      button.setAttribute('aria-pressed', 'true');
-      send(await listenHere(env.lang), true);
-      off();
-    }
+    if (!env.live) return toast('Speaking needs the live app with a Sarvam key. Type it instead.');
+    if (env.lang !== 'en' && !INDIAN.includes(env.lang)) toast('Sarvam listens in English and 22 Indian languages. Speak one of those, or type.');
+    stopMic = await record({ onLevel: (v) => button.style.setProperty('--loud', v), onLimit: mic });
+    button.setAttribute('aria-pressed', 'true');
   } catch (err) { off(); toast(micProblem(err), true); }
 }
 

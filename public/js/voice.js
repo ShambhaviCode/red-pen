@@ -1,7 +1,9 @@
+import { env } from './kit.js';
 // Records one short question. Sarvam's REST speech endpoint takes clips under 30 seconds.
 export const MAX_SECONDS = 25;
 
 export async function record({ onLevel, onLimit, seconds = MAX_SECONDS }) {
+  document.dispatchEvent(new Event('redpen:voice'));
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
   const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t));
   const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
@@ -32,21 +34,6 @@ export async function record({ onLevel, onLimit, seconds = MAX_SECONDS }) {
   });
 }
 
-/** The browser's own dictation, for languages without a Sarvam speech model. */
-export function listenHere(lang) {
-  const Heard = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
-  if (!Heard) return Promise.reject(new Error('This browser can’t listen in that language. Type it instead.'));
-  return new Promise((resolve, reject) => {
-    const r = new Heard();
-    let text = '';
-    r.lang = lang;
-    r.onresult = (e) => { text = e.results[0][0].transcript; };
-    r.onerror = (e) => reject(new Error(e.error === 'not-allowed' ? 'The microphone is blocked. Allow it in the address bar, or type instead.' : 'Nothing was heard. Try again, or type it.'));
-    r.onend = () => (text ? resolve(text) : reject(new Error('Nothing was heard. Try again, or type it.')));
-    r.start();
-  });
-}
-
 /** Any recording to 24 kHz mono WAV, at most 14.5 seconds, which is what voice cloning accepts. */
 export async function toWav(blob) {
   const ctx = new AudioContext(), rate = 24000;
@@ -69,7 +56,7 @@ export const micProblem = (err) =>
   : err.name === 'NotFoundError' ? 'No microphone found. Type your question instead.'
   : err.message;
 
-// ---- Playback: Bulbul audio when there is some, otherwise the device's own voice ----
+// ---- Playback: Sarvam's voices. Only the demo, which has no key, uses the device's own ----
 let audio = null;
 let finish = null;
 export function hush() {
@@ -82,6 +69,7 @@ export function hush() {
 /** Resolves true when it played to the end, false when there is no voice for the language. */
 export function say(text, lang, mp3) {
   hush();
+  document.dispatchEvent(new Event('redpen:voice'));
   return new Promise((resolve) => {
     finish = () => resolve(true);
     if (mp3) {
@@ -90,6 +78,7 @@ export function say(text, lang, mp3) {
       audio.play().catch(hush);
       return;
     }
+    if (env.live) { finish = null; return resolve(false); }
     const voices = globalThis.speechSynthesis?.getVoices() || [];
     if (!globalThis.speechSynthesis || (voices.length && !voices.some((v) => v.lang.toLowerCase().startsWith(lang)))) { finish = null; return resolve(false); }
     const line = new SpeechSynthesisUtterance(text);

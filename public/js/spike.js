@@ -10,9 +10,3 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(bills)); } c
 export const all = () => bills;
 export function put(entry) { const old = bills.find((b) => b.id === entry.id); if (old) entry = { ...entry, at: old.at }; bills = [entry, ...bills.filter((b) => b.id !== entry.id)].slice(0, 60); save(); }
 export function pull(id) { bills = bills.filter((b) => b.id !== id); save(); }
-/** Totals per currency, since a rupee and a pound can't be added. */
-export function saved() {
-  const out = {};
-  for (const b of bills) if (b.saved > 0) out[b.bill.currency] = (out[b.bill.currency] || 0) + b.saved;
-  return Object.entries(out);
-}

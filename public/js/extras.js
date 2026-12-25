@@ -2,13 +2,17 @@
 import { $, h, env, api, toast, money, store, alertUser } from './kit.js';
 import { limits, setLimit, spent, against, waiting, parseDebit, asCsv } from './money.js';
 import { METHODS, methodFor, payload } from './pay.js';
-import { currencyOf, ALL_COUNTRIES } from './world.js';
+import { currencyOf } from './world.js';
+import { CURRENCIES, currencyName, digits, roundTo, readNumber } from './currency.js';
+import { convert } from './rates.js';
 import { record, micProblem, toWav } from './voice.js';
 import * as spike from './spike.js';
 
 // Samples only count towards a limit in the demo, never next to real bills.
 const real = () => spike.all().filter((b) => !env.live || !b.sample);
-const num = (v) => { const n = Number(String(v).replace(/,/g, '')); return String(v).trim() && Number.isFinite(n) ? n : NaN; };
+const num = (v, cur) => readNumber(v, digits(cur)) ?? NaN;
+/** The rate feed asks for this link wherever its numbers are shown. */
+export const ratesFrom = () => h('a', { class: 'rates', href: 'https://www.exchangerate-api.com', target: '_blank', rel: 'noopener' }, 'Rates By Exchange Rate API');
 const save = (name, blob) => { const url = URL.createObjectURL(blob), a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); };
 
 // ---- Limits ---------------------------------------------------------------------------------
@@ -37,15 +41,15 @@ export function budgetBox(redraw) {
     return h('div', { class: `budget ${state?.level || ''}` }, h('div', {}, h('b', { 'data-raw': true }, money(sum, c)), h('span', {}, state ? `of ${money(all[c], c)} this month` : 'this month')),
       state ? h('div', { class: 'ink-bar' }, h('i', { style: `--w:${Math.min(1, state.share)}` })) : null);
   });
-  const mine = currencyOf(env.country), codes = [...new Set(ALL_COUNTRIES.map(currencyOf))].sort();
-  const pick = h('select', { 'aria-label': 'Currency' }, ...codes.map((c) => h('option', { value: c }, c)));
+  const mine = currencyOf(env.country), codes = CURRENCIES;
+  const pick = h('select', { 'aria-label': 'Currency' }, ...codes.map((c) => h('option', { value: c, title: currencyName(c) }, c)));
   pick.value = used.includes(mine) || !used.length ? mine : used[0];
   const field = h('input', { inputmode: 'decimal', 'aria-label': 'Monthly limit', placeholder: 'Amount' });
   field.value = all[pick.value] ?? '';
   pick.onchange = () => { if (all[pick.value]) field.value = all[pick.value]; };
   const form = h('form', { class: 'limit-form', onsubmit: async (e) => {
     e.preventDefault();
-    const v = field.value.trim() ? num(field.value) : 0;
+    const v = field.value.trim() ? num(field.value, pick.value) : 0;
     if (!(v >= 0)) return toast('The limit has to be a number.', true);
     setLimit(pick.value, v);
     toast(v ? 'Limit set. I’ll speak up at 80%.' : 'Limit removed.');
@@ -71,12 +75,19 @@ export const exportBills = () => save('red-pen-bills.csv', new Blob([`\ufeff${as
 export function bankBox(bill) {
   const out = h('p', { class: 'bank-out', 'aria-live': 'polite' });
   const field = h('textarea', { rows: 3, maxlength: 1000, 'aria-label': 'Bank or UPI message' });
-  const form = h('form', { onsubmit: (e) => {
+  const form = h('form', { onsubmit: async (e) => {
     e.preventDefault();
-    const hit = parseDebit(field.value), diff = hit && Math.round((hit.amount - (bill.total ?? 0)) * 100) / 100;
+    const hit = parseDebit(field.value, bill.currency), home = bill.currency, diff = hit && roundTo(hit.amount - (bill.total ?? 0), digits(home));
     out.className = 'bank-out';
     if (!hit) out.textContent = 'I couldn’t find an amount in that message.';
-    else if (hit.credit) out.textContent = `That says ${money(hit.amount, bill.currency)} came in, not out.`;
+    else if (hit.credit) out.textContent = `That says ${money(hit.amount, hit.currency)} came in, not out.`;
+    else if (hit.currency !== home) {
+      const fair = await convert(bill.total ?? 0, home, hit.currency);
+      if (!fair) { out.textContent = `The bank took ${money(hit.amount, hit.currency)} for ${money(bill.total ?? 0, home)}. I have no exchange rate for that today.`; return; }
+      const extra = roundTo(hit.amount - fair, digits(hit.currency)), share = (extra / fair) * 100;
+      out.classList.add(share > 1 ? 'bad' : 'good');
+      out.replaceChildren(share > 1 ? `At today’s rate this is ${money(fair, hit.currency)}. The bank took ${money(hit.amount, hit.currency)}, so the exchange cost you about ${money(extra, hit.currency)}, or ${share.toFixed(1)}%. A card with no foreign fee would save you that.` : `That’s a fair exchange rate. ${money(bill.total ?? 0, home)} is about ${money(fair, hit.currency)} today.`, ratesFrom());
+    }
     else if (Math.abs(diff) < 0.01) { out.classList.add('good'); out.textContent = `It matches. The bank took exactly ${money(hit.amount, bill.currency)}.`; }
     else { out.classList.add('bad'); out.textContent = diff > 0 ? `The bank took ${money(hit.amount, bill.currency)}. That’s ${money(diff, bill.currency)} more than the bill.` : `The bank took ${money(hit.amount, bill.currency)}. That’s ${money(-diff, bill.currency)} less than the bill.`; }
   } }, h('p', { class: 'fine' }, 'Paste the SMS or app message about this payment. It stays on your device.'), field, h('button', { class: 'plate white' }, 'Compare'), out);
@@ -88,6 +99,7 @@ const PAY = 'redpen.pay.v1';
 const mine = () => { try { return JSON.parse(store.get(PAY)) || {}; } catch { return {}; } };
 export function payTo(currency) {
   const method = methodFor(currency), all = mine(), to = all[method] || '';
+  if (!method) return { method, ready: false };
   return { method, ...METHODS[method], to, name: all.name || '', ready: METHODS[method].ok(to) && (method === 'paypal' || Boolean(all.name)) };
 }
 /** The line added to a friend's message, so they can pay without scanning. */
@@ -97,6 +109,7 @@ export function payWords(currency, amount) {
   return p.method === 'upi' ? ` You can pay by UPI to ${p.to}.` : p.method === 'sepa' ? ` My IBAN is ${p.to}, name ${p.name}.` : ` You can pay here: ${payload('paypal', { to: p.to, amount, currency })}`;
 }
 export function payBox(currency, redraw) {
+  if (!methodFor(currency)) return '';
   const p = payTo(currency), who = h('input', { value: p.name, maxlength: 60, autocomplete: 'name' }), to = h('input', { value: p.to, maxlength: 64, placeholder: p.hint, autocapitalize: 'off', spellcheck: 'false' });
   return h('details', { class: 'bank', open: false }, h('summary', {}, p.ready ? `Friends can pay you by ${p.name && p.method === 'sepa' ? 'bank transfer' : METHODS[p.method].name === 'Bank transfer' ? 'bank transfer' : METHODS[p.method].name}` : 'Let friends pay you with a QR code'),
     h('form', { class: 'pay-form', onsubmit: (e) => {

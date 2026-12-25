@@ -50,9 +50,8 @@ export function reveal(el, text) {
   el.replaceChildren(...text.split(/(\s+)/).map((w, i) => (w.trim() ? h('span', { class: 'word', style: `--i:${Math.min(i / 2, 44)}` }, w) : w)));
 }
 
-export const money = (n, cur) => {
-  try { return new Intl.NumberFormat(cur === 'INR' ? 'en-IN' : 'en', { style: 'currency', currency: cur, currencyDisplay: 'narrowSymbol' }).format(n); } catch { return `${cur} ${n.toFixed(2)}`; }
-};
+import { money } from './currency.js';
+export { money };
 export const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg>';
 export const BARS = '<span class="bars"><i></i><i></i><i></i></span>';
 

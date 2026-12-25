@@ -1,6 +1,25 @@
 // Made-up orders from made-up companies, so anyone can try Red Pen without a bill to hand.
 export const SAMPLES = {
+  // The same food on a second app, to show the comparison.
+  mumbai2: {
+    bill: {
+      shop: 'Dabba Dash', date: '24 Dec 2026', country: 'IN', currency: 'INR', online: true, kind: 'food',
+      items: [
+        { name: 'Vegetable biryani', qty: 2, rate: 275, mrp: null, amount: 550 },
+        { name: 'Tofu tikka roll', qty: 1, rate: 185, mrp: null, amount: 185 },
+        { name: 'Mango sorbet', qty: 2, rate: 75, mrp: null, amount: 150 },
+      ],
+      charges: [
+        { name: 'Delivery', percent: null, amount: 25 },
+        { name: 'Packaging', percent: null, amount: 20 },
+        { name: 'GST', percent: 5, amount: 44.25 },
+        { name: 'Coupon FIRST80', percent: null, amount: -80 },
+      ],
+      subtotal: 885, total: 894.25,
+    },
+  },
   mumbai: {
+    rival: 'mumbai2',
     bill: {
       shop: 'Tiffin Rocket', date: '24 Dec 2026', country: 'IN', currency: 'INR', online: true, kind: 'food',
       items: [

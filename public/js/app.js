@@ -5,12 +5,17 @@ import { SAMPLES } from './samples.js';
 import { mark, clear, stop } from './pen.js';
 import { terrazzo } from './terrazzo.js';
 import { record, micProblem, say, hush } from './voice.js';
-import { $, h, env, api, toast, reveal, still, wait, money as inCurrency, MIC, BARS } from './kit.js';
-import { ALL_COUNTRIES, countryName, ownName, isRtl, INDIAN } from './world.js';
+import { $, h, env, api, toast, reveal, still, wait, alertUser, money as inCurrency, MIC, BARS } from './kit.js';
+import { ALL_COUNTRIES, currencyOf, countryName, ownName, isRtl, INDIAN } from './world.js';
 import { firstPlace, worldPicker } from './worldpick.js';
-import { setLanguage } from './i18n.js';
-import { limitLine, watchLimit, budgetBox, lateRefunds, calendar, exportBills, bankBox, payBox, payTo, payWords, showQr, voiceNote } from './extras.js';
+import { setLanguage, t } from './i18n.js';
+import { limitLine, watchLimit, budgetBox, lateRefunds, calendar, exportBills, bankBox, payBox, payTo, payWords, showQr, voiceNote, ratesFrom } from './extras.js';
 import { limits } from './money.js';
+import { step, compareBox, goalBox, leakBox, savedHead, savedWords } from './save.js';
+import { tear, correct, roll } from './paper.js';
+import { readAloud, setupReader, VOICED } from './reader.js';
+import { CURRENCIES, currencyName, digits, readNumber, roundTo } from './currency.js';
+import { convert } from './rates.js';
 import { setupTalk, openTalk, talkLanguageChanged } from './talk.js';
 import * as spike from './spike.js';
 
@@ -24,6 +29,8 @@ const ready = fetch('api/health').then((r) => r.json()).then((d) => { env.live =
 let job = 0;          // goes up whenever a new bill starts, so late answers are dropped
 let now = null;       // { id, bill, sample, photo, flags, extraTax, words: {}, says: {} }
 let stopMic = null;
+let stage = 'before';  // before: not paid yet, so things can still be taken off. paid: get it back.
+let rival = null;      // the first of two carts being compared
 let pen3d = null;
 const grainEl = h('div', { class: 'grain', 'aria-hidden': 'true' });
 let grained = false;
@@ -31,7 +38,7 @@ let grained = false;
 const money = (n, cur = now.bill.currency) => inCurrency(n, cur);
 
 // Whole amounts read better without the zeros: ₹295, but £9.13.
-const tidy = (n) => (Number.isInteger(n) ? money(n).replace(/[.,]00(?=\D*$)/, '') : money(n));
+const tidy = (n) => (Number.isInteger(n) ? money(n).replace(/\.0+(?=\D*$)/, '') : money(n));
 
 function view(name) {
   if (document.body.dataset.view === name) return;
@@ -64,9 +71,12 @@ function drawBill() {
     ...ALL_COUNTRIES.map((c) => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => h('option', { value: c }, n)));
   if (!ALL_COUNTRIES.includes(bill.country)) bill.country = env.country;
   country.value = bill.country;
+  const coin = h('select', { class: 'country', 'aria-label': 'Currency', onchange: (e) => { bill.currency = e.target.value; now.changed = true; recheck(); } }, ...CURRENCIES.map((c) => h('option', { value: c }, `${c}, ${currencyName(c)}`)));
+  if (!CURRENCIES.includes(bill.currency)) bill.currency = currencyOf(bill.country);
+  coin.value = bill.currency;
   $('paper').replaceChildren(
     grainEl,
-    h('header', {}, h('h2', {}, bill.shop), bill.date && h('span', { class: 'meta' }, bill.date), country),
+    h('header', {}, h('h2', {}, bill.shop), bill.date && h('span', { class: 'meta' }, bill.date), h('div', { class: 'where' }, country, coin)),
     h('hr', { class: 'rule' }),
     ...bill.items.map((i, n) => row(`item:${n}`, i.name, i.qty && i.rate ? `${i.qty} × ${money(i.rate)}` : i.qty > 1 ? `× ${i.qty}` : '', i.amount)),
     h('hr', { class: 'rule' }),
@@ -102,6 +112,8 @@ async function printBill(mine) {
   $('printer').classList.remove('busy');
   $('printer').classList.add('away');
   win.classList.add('done');
+  // The bill stays beside the list while you work through it, even when it is taller than the window.
+  win.parentElement.style.setProperty('--stick', `${Math.min(92, innerHeight - full - 90)}px`);
   $('editHint').hidden = false;
 }
 
@@ -122,7 +134,7 @@ function editLine(ref) {
   box.returnValue = '';
   box.onclose = () => {
     if (box.returnValue !== 'save') return;
-    const num = (v) => { const n = Number(v.replace(/,/g, '')); return v.trim() && Number.isFinite(n) ? n : null; };
+    const num = (v) => readNumber(v, digits(bill.currency));
     const amount = num(f.amount.value);
     if (amount === null) return toast('The amount has to be a number. Nothing was changed.', true);
     if (!target) bill[kind] = amount;
@@ -139,59 +151,138 @@ function editLine(ref) {
 }
 
 function recheck() {
-  Object.assign(now, { words: {}, says: {}, party: null });
+  Object.assign(now, { words: {}, says: {}, party: null, payLine: null });
   drawBill();
   result(++job);
 }
 
 // ---- Results --------------------------------------------------------------------------------
-async function result(mine) {
-  const found = check(now.bill, money);
-  Object.assign(now, found);
+async function result(mine, redo = false) {
+  const found = redo ? now : check(now.bill, money);
+  now.more = h('div', { class: 'row-buttons after-pay' });
+  Object.assign(now, { flags: found.flags, itemsTotal: found.itemsTotal });
   hush();
   if (!found.flags.length) {
     clear($('paper'));
+    now.ui = null;
+    const versus = h('div');
     $('side').replaceChildren(
-      h('div', { class: 'stamp' }, 'All good'),
+      stageSwitch(redo), versus, h('div', { class: 'stamp' }, 'All good'),
       h('h2', {}, 'The sums are right.'),
       h('p', { class: 'extra' }, 'Nothing here looks out of place. I can’t see the price you were first shown, so check it matches.'),
-      ...[limitLine(now.id, now.bill)].filter(Boolean), verdict('clean'), askBox(), bankBox(now.bill), doneBox(), smallPrint());
+      ...[limitLine(now.id, now.bill)].filter(Boolean), verdict('clean'), askBox(), ...(now.stage === 'paid' ? [bankBox(now.bill)] : []), h('div', { class: 'done-wrap' }, doneBox()), now.more, smallPrint());
+    paintVersus(versus);
+    showVersus();
     return;
   }
-  const ui = now.ui = { sum: h('div', { class: 'sum' }), head: h('h2'), extra: h('p', { class: 'extra' }), limit: h('div'), list: h('ol', { class: 'flags' }), say: h('section', { class: 'say' }), done: h('div') };
-  ui.verdict = verdict('found');
-  $('side').replaceChildren(ui.sum, ui.head, ui.extra, ui.limit, ui.verdict, ui.list, ui.say, askBox(), bankBox(now.bill), ui.done, smallPrint());
+  const ui = now.ui = { sum: h('div', { class: 'sum' }), head: h('h2'), extra: h('p', { class: 'extra' }), limit: h('div'), fx: h('p', { class: 'extra' }), list: h('ol', { class: 'flags' }), say: h('section', { class: 'say' }), done: h('div', { class: 'done-wrap' }), versus: h('div') };
+  ui.verdict = verdict(now.stage === 'paid' ? 'found' : 'before');
+  $('side').replaceChildren(stageSwitch(redo), ui.versus, ui.sum, ui.head, ui.extra, ui.fx, ui.limit, ui.verdict, ui.list, ...(now.stage === 'paid' ? [ui.say, askBox(), bankBox(now.bill), ui.done] : [ui.done, now.more, ui.say, askBox()]), smallPrint());
   const line = limitLine(now.id, now.bill);
   if (line) ui.limit.append(line);
   drawFlags(ui.list);
   totals();
   fillSay(ui.say, mine);
-  const total = toAsk(found.flags);
+  const total = toAsk(found.flags), withTax = now.stage === 'before';
   const lines = found.flags.map((f) => $('paper').querySelector(`[data-ref="${f.ref}"]`));
+  if (redo) return;
+  showVersus();
   let shown = 0;
   if (!still.matches && total > 0) ui.sum.textContent = tidy(0);
   await mark($('paper'), lines, (i) => {
     if (mine !== job || found.flags.some((f) => f.fine)) return;
     const from = shown;
-    shown += found.flags[i].amount;
+    shown = cents(shown + found.flags[i].amount + (withTax ? found.flags[i].tax || 0 : 0));
     countUp(ui.sum, from, shown, mine);
   });
   if (mine === job && $('side').contains(ui.sum)) totals();
 }
 
+const stageSwitch = (keep) => (keep && now.sw ? now.sw : (now.sw = h('div', { class: 'switch stage', role: 'group', 'aria-label': 'Have you paid?' }, ...[['before', 'Not paid yet'], ['paid', 'Already paid']].map(([v, t]) =>
+  h('button', { type: 'button', 'aria-pressed': String(now.stage === v), onclick: () => { if (now.stage === v) return; setStage(v); now.stage = v; now.sw.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0) === (v === 'before')))); result(++job, true); } }, t)))));
+function setStage(v) {
+  stage = v;
+  $('stage').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stage === v)));
+}
+
+const cents = (n) => roundTo(n, digits(now.bill.currency));
+const ticked = () => now.flags.filter((f) => f.done && !f.fine);
+const kept = () => cents(ticked().reduce((a, f) => a + f.amount + (f.tax || 0), 0));
+const price = () => cents((now.bill.total ?? now.itemsTotal) - (now.stage === 'before' ? kept() : 0));
+
+function paintVersus(box) {
+  const show = rival && rival.id !== now.id;
+  box.replaceChildren(show ? compareBox(rival, { id: now.id, bill: now.bill, sample: now.sample, price: price() }, (won, diff) => {
+    const mine = won.id === now.id;
+    spike.put({ id: won.id, at: Date.now(), bill: won.bill, sample: won.sample, saved: mine ? kept() : won.kept, how: 'kept', gone: mine ? ticked().map((f) => f.ref) : won.gone, better: diff, stage: 'before' });
+    rival = null;
+    count();
+    watchLimit(won.bill.currency);
+    openSpike(won.id);
+    confetti($('spikeBody'));
+  }) : '');
+}
+
+// On a phone the comparison sits below the bill, so go straight to it.
+const showVersus = () => { if (rival && rival.id !== now.id && innerWidth <= 900) $('side').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' }); };
+
+/** Remembers this cart, then asks for the same order from somewhere else. */
+function findRival() {
+  rival = { id: now.id, bill: now.bill, sample: now.sample, price: price(), kept: kept(), gone: ticked().map((f) => f.ref) };
+  const other = SAMPLES[now.sample]?.rival;
+  if (other && !now.changed) return start({ id: `sample-${other}`, sample: other, bill: structuredClone(SAMPLES[other].bill), stage: 'before' });
+  goHome();
+  paintRivalNote();
+}
+function paintRivalNote() {
+  $('rivalNote').hidden = !rival;
+  $('rivalNote').replaceChildren(...(rival ? [h('span', {}, 'Now add the same order from another app.'), h('button', { class: 'quiet', onclick: () => { rival = null; paintRivalNote(); } }, 'Stop comparing')] : []));
+}
+
 /** Everything that depends on which problems are still open. */
-function totals() {
-  const { ui, flags } = now, total = toAsk(flags), tax = taxOnTop(flags);
+function totals(from) {
+  const { ui, flags } = now, early = now.stage === 'before', tax = taxOnTop(flags), total = early ? cents(toAsk(flags) + tax) : toAsk(flags);
   ui.sum.hidden = !(total > 0);
   ui.sum.textContent = tidy(total);
-  ui.head.textContent = total > 0 ? 'worth asking about' : flags.some((f) => f.fine) ? 'Nothing left to ask about' : 'Nothing to dispute, but worth knowing';
-  ui.extra.hidden = !(total > 0 && tax >= 0.01);
+  paintVersus(ui.versus);
+  ui.head.textContent = total > 0 ? (early ? 'you don’t have to pay' : 'worth asking about') : flags.some((f) => f.fine) ? 'Nothing left to ask about' : 'Nothing to dispute, but worth knowing';
+  ui.extra.hidden = early || !(total > 0 && tax >= 0.01);
   ui.extra.textContent = `Plus about ${money(tax)} of tax charged on top.`;
-  ui.say.hidden = !(total > 0);
+  ui.say.hidden = !(total > 0) || (now.stage === 'before' && now.bill.online);
   ui.verdict.hidden = !(total > 0);
   ui.done.replaceChildren(doneBox());
   const marks = $('paper').querySelectorAll('.marks path'), nos = $('paper').querySelectorAll('.marks .no');
   flags.forEach((f, i) => { marks[i]?.classList.toggle('off', Boolean(f.fine)); nos[i]?.classList.toggle('off', Boolean(f.fine)); });
+  onPaper(from);
+  inMyMoney(total);
+}
+
+/** The same amount in the reader's own currency, when the bill is in another one. */
+async function inMyMoney(total) {
+  const { ui, bill } = now, home = currencyOf(env.country);
+  ui.fx.hidden = true;
+  if (home === bill.currency || !(total > 0)) return;
+  const mine = await convert(total, bill.currency, home);
+  if (mine === null || now.ui !== ui || home !== currencyOf(env.country)) return;
+  ui.fx.hidden = false;
+  ui.fx.replaceChildren(`About ${money(mine, home)} at today’s rate. `, ratesFrom());
+}
+
+/** Shows on the bill itself what was taken off. Whole charges tear out, wrong sums get the right amount. */
+function onPaper(from) {
+  const { bill, flags } = now, before = now.stage === 'before', off = before ? kept() : 0;
+  const marks = $('paper').querySelectorAll('.marks path'), nos = $('paper').querySelectorAll('.marks .no'), sums = new Map();
+  flags.forEach((f, i) => {
+    const line = $('paper').querySelector(`[data-ref="${f.ref}"]`), done = Boolean(before && f.done && !f.fine), rip = !['maths', 'mrp'].includes(f.kind);
+    if (rip) tear(line, done, from);
+    else sums.set(f.ref, (sums.get(f.ref) || 0) + (done ? f.amount : 0));
+    marks[i]?.classList.toggle('gone', done && rip);
+    nos[i]?.classList.toggle('gone', done && rip);
+  });
+  const was = (ref) => { const [k, i] = ref.split(':'); return k === 'item' ? bill.items[i].amount : k === 'charge' ? bill.charges[i].amount : bill[k]; };
+  for (const [ref, less] of sums) if (ref !== 'total') correct($('paper').querySelector(`[data-ref="${ref}"]`), less > 0 ? money(cents(was(ref) - less)) : '');
+  const total = $('paper').querySelector('[data-ref="total"]');
+  if (total) correct(total, off > 0 ? money(price()) : '');
 }
 
 function countUp(el, from, to, mine) {
@@ -215,12 +306,14 @@ async function drawFlags(list) {
     list.replaceChildren(...flags.map((f, i) => {
       const line = $('paper').querySelector(`[data-ref="${f.ref}"]`);
       const fine = h('button', { class: 'fine-btn', lang: 'en' }, f.fine ? 'Put it back' : 'It’s fine, leave it');
-      fine.onclick = () => { f.fine = !f.fine; now.says = {}; paint(words, code); totals(); fillSay(now.ui.say); list.querySelectorAll('.fine-btn')[flags.filter((x, k) => k < i && x.amount > 0).length]?.focus(); };
+      fine.onclick = () => { f.fine = !f.fine; f.done = false; now.says = {}; paint(words, code); totals(); fillSay(now.ui.say); list.querySelectorAll('.fine-btn')[flags.filter((x, k) => k < i && x.amount > 0).length]?.focus(); };
+      const [todo, did] = step(f, now.bill.online), before = now.stage === 'before' && f.amount > 0 && !f.fine;
+      const tick = before ? h('button', { class: 'did', type: 'button', 'aria-pressed': String(Boolean(f.done)), onclick: () => { f.done = !f.done; tick.setAttribute('aria-pressed', String(f.done)); totals(tick); } }, h('span', { class: 'box', html: '<svg viewBox="0 0 22 22" aria-hidden="true"><path pathLength="1" d="M4 11.5l5 5L19 4"/></svg>' }), did) : null;
       return h('li', { dir: dir(code), class: f.fine ? 'off' : null, onmouseenter: () => line.classList.add('lit'), onmouseleave: () => line.classList.remove('lit') },
         h('span', { class: 'no' }, String(i + 1)), h('b', {}, words?.[i * 2] || f.title), h('span', { class: 'amt' }, f.amount > 0 ? tidy(f.amount) : ''),
         h('p', {}, words?.[i * 2 + 1] || f.why),
         h('span', { class: 'src', lang: 'en', dir: 'ltr' }, f.url ? h('a', { href: f.url, target: '_blank', rel: 'noopener' }, f.rule) : '', f.url ? `. ${f.sure}.` : `${f.sure}.`),
-        f.amount > 0 ? fine : null);
+        before ? h('p', { class: 'step' }, todo) : null, f.amount > 0 ? h('div', { class: 'choices' }, tick, fine) : null);
     }));
   };
   paint(now.words[l], now.words[l] ? l : 'en');
@@ -251,7 +344,7 @@ const clips = new Map();
 function voice(text, language, options = {}) {
   if (!live) return Promise.resolve(null);
   const key = JSON.stringify([text, language, options]);
-  if (!clips.has(key)) clips.set(key, api('speak', { text, language, ...options }).then((d) => d.audio).catch((err) => { clips.delete(key); toast(`${err.message} Using this device’s voice.`); return null; }));
+  if (!clips.has(key)) clips.set(key, api('speak', { text, language, ...options }).then((d) => d.audio).catch((err) => { clips.delete(key); toast(err.message, true); return null; }));
   return clips.get(key);
 }
 let talking = null;
@@ -269,7 +362,7 @@ async function talk(button, text, code, clip) {
   const ok = await say(text, code, mp3);
   if (talking === button) talking = null;
   button.classList.remove('talking');
-  if (!ok) toast(`This device has no ${ownName(code)} voice. The words are on screen to show or copy.`);
+  if (!ok && !(live && VOICED.includes(code))) toast(live ? `Sarvam’s voices don’t speak ${ownName(code)} yet. The words are on screen to show or copy.` : `This device has no ${ownName(code)} voice. The words are on screen to show or copy.`);
 }
 
 /** The pen gives its opinion. moment is found, clean or refunded. */
@@ -280,14 +373,14 @@ function verdict(moment) {
   const write = async () => {
     const l = lang, open = now.flags.filter((f) => f.amount > 0 && !f.fine), key = `${moment} ${l} ${open.length}`;
     if (line?.key === key) return line;
-    const own = moment === 'found' && now.sample && !now.changed && !now.flags.some((f) => f.fine) && SAMPLES[now.sample].verdict;
+    const own = (moment === 'found' || moment === 'before') && now.sample && !now.changed && !now.flags.some((f) => f.fine) && SAMPLES[now.sample].verdict;
     const total = money(toAsk(now.flags) + taxOnTop(now.flags));
     const taped = own?.[l] && recorded[`${now.sample} verdict ${l}`];
     if (live && !taped) {
       const d = await api('verdict', { language: l, moment, amount: total, points: open.map((f) => `${f.title}. ${f.why}`) });
       return (line = { key, code: l, text: d.text, script: d.script });
     }
-    const words = own?.[l] || own?.en || { found: `${total}? I had to circle that. Go on, send the message. I’ll wait.`, clean: 'Nothing. Not one mistake. I came all this way with a full cartridge, and the sums are perfect.', refunded: `They paid you back! ${total}. That’s the best thing I’ve ever drawn.` }[moment];
+    const words = own?.[l] || own?.en || { found: `${total}? I had to circle that. Go on, send the message. I’ll wait.`, before: `${total}, and you haven’t even paid yet. Good. Take it off, then press the button. Not before.`, kept: `${money(kept())} stays with you. I love it when they never get it in the first place.`, clean: 'Nothing. Not one mistake. I came all this way with a full cartridge, and the sums are perfect.', refunded: `They paid you back! ${total}. That’s the best thing I’ve ever drawn.` }[moment];
     return (line = { key, code: own?.[l] ? l : 'en', text: words, script: words, taped });
   };
   button.onclick = async () => {
@@ -304,8 +397,28 @@ function verdict(moment) {
     await talk(button, d.text, d.code, () => (d.taped ? recording('verdict', d.code) : voice(d.script, d.code, { role: 'pen' })));
     pen?.classList.remove('chatty');
   };
-  box.append(button);
+  box.append(h('div', { class: 'row-buttons' }, button, h('button', { class: 'plate white', onclick: readBillAloud }, 'Read it to me')));
   return box;
+}
+
+/** Reads the problems, what to do, then the whole bill. The line being read lights up while the bill is open. */
+async function readBillAloud() {
+  const { bill, id, stage: when } = now, code = VOICED.includes(lang) ? lang : 'en', tr = (s) => (code === 'en' ? s : t(s)), words = code === 'en' ? null : now.words[code];
+  if (code !== lang && live) toast(`Sarvam’s voices don’t speak ${ownName(lang)} yet, so I’m reading in English.`);
+  const open = now.flags.map((f, i) => [f, i]).filter(([f]) => !f.fine), sum = cents(toAsk(now.flags) + taxOnTop(now.flags)), parts = [];
+  const add = (text, ref) => parts.push({ text, ref, lang: code });
+  add(`${bill.shop}. ${await tr(`The total is ${money(bill.total ?? now.itemsTotal)}.`)}`, 'total');
+  for (const [f, i] of open) add(`${words?.[i * 2] || (await tr(f.title))}. ${words?.[i * 2 + 1] || (await tr(f.why))}${when === 'before' && f.amount > 0 ? ` ${await tr(step(f, bill.online)[0])}` : ''}`, f.ref);
+  add(await tr(sum > 0 ? (when === 'before' ? `Take these off and you keep ${money(sum)}.` : `It’s worth asking for ${money(sum)} back.`) : 'I found nothing to dispute.'));
+  if (when === 'paid' && now.says[code]) { add(await tr('Here is the message to send.')); add(now.says[code].say); }
+  add(await tr('Now the whole bill, line by line.'));
+  bill.items.forEach((x, i) => add(`${x.name}, ${x.qty > 1 ? `${x.qty}, ` : ''}${money(x.amount)}.`, `item:${i}`));
+  bill.charges.forEach((x, i) => add(`${x.name}, ${money(x.amount)}.`, `charge:${i}`));
+  if (bill.total !== null) add(await tr(`The total is ${money(bill.total)}.`), 'total');
+  readAloud(bill.shop, parts, (part) => {
+    document.querySelectorAll('.line.read').forEach((l) => l.classList.remove('read'));
+    if (part?.ref && now?.id === id) $('paper').querySelector(`[data-ref="${part.ref}"]`)?.classList.add('read');
+  });
 }
 
 async function fillSay(box, mine = job) {
@@ -427,13 +540,25 @@ function askBox() {
   };
   return h('section', { class: 'ask' }, h('h3', {}, 'Ask about this bill'),
     h('div', { class: 'chips' }, ...Object.entries(FAQ).map(([q, a]) => h('button', { onclick: () => (live && lang !== 'en' ? send(q) : reply(q, a(), 'en', false)) }, q))),
-    h('form', { onsubmit: (e) => { e.preventDefault(); field.value.trim() ? send(field.value.trim()) : field.focus(); } }, field, h('button', { class: 'plate' }, 'Ask'), mic), out);
+    h('form', { onsubmit: (e) => { e.preventDefault(); field.value.trim() ? send(field.value.trim()) : field.focus(); } }, field, h('button', { class: 'plate' }, 'Ask'), mic), out, h('button', { class: 'quiet chat-link', onclick: () => openTalk('pen') }, 'Chat with the pen'));
 }
 
 // ---- Refunds, sharing and splitting ---------------------------------------------------------
+function payLine(off, full) {
+  const el = now.payLine ||= h('div', { class: 'pay-line' }, h('span', {}, 'You pay'), h('s', { 'data-raw': true }), h('b', { 'data-raw': true, 'aria-live': 'polite' }));
+  el.children[1].textContent = off > 0 ? money(full) : '';
+  roll(el.children[2], money(price()));
+  return el;
+}
 function doneBox() {
   const total = toAsk(now.flags) + taxOnTop(now.flags), { online } = now.bill;
   const again = h('button', { class: 'quiet', onclick: goHome }, 'Check another bill');
+  if (now.stage === 'before') {
+    const off = kept(), full = now.bill.total ?? now.itemsTotal, canCompare = online && !rival && (live || (SAMPLES[now.sample]?.rival && !now.changed));
+    if (now.more) now.more.replaceChildren(...[canCompare ? h('button', { class: 'plate white', onclick: findRival }, 'Compare another app') : null, again].filter(Boolean));
+    return h('section', { class: 'done-box pay-box' }, payLine(off, full),
+      off > 0 ? h('button', { class: 'plate', onclick: () => settle(off, 'kept') }, `Keep ${tidy(off)}`) : h('button', { class: 'plate white', onclick: () => settle(0, 'kept') }, 'Pay as it is'));
+  }
   return h('section', { class: 'done-box' }, h('h3', {}, total > 0 ? (online ? 'Did they refund it?' : 'Did they fix it?') : 'Paying with friends?'),
     h('div', { class: 'row-buttons' }, ...(total > 0
       ? [h('button', { class: 'plate', onclick: () => settle(total) }, online ? 'Yes, refunded' : 'Yes, they fixed it'), h('button', { class: 'plate white', onclick: () => asked(total) }, 'I’ve asked, remind me'), h('button', { class: 'plate white', onclick: () => settle(0) }, 'Not this time')]
@@ -442,31 +567,32 @@ function doneBox() {
 
 const REMIND_DAYS = 5;
 function asked(amount) {
-  spike.put({ id: now.id, at: Date.now(), bill: now.bill, sample: now.sample, changed: now.changed, saved: 0, asked: { amount: Math.round(amount * 100) / 100, at: Date.now(), due: Date.now() + REMIND_DAYS * 864e5 } });
+  spike.put({ id: now.id, at: Date.now(), bill: now.bill, sample: now.sample, changed: now.changed, saved: 0, stage: 'paid', gone: now.flags.filter((f) => f.amount > 0 && !f.fine).map((f) => f.ref), asked: { amount: cents(amount), at: Date.now(), due: Date.now() + REMIND_DAYS * 864e5 } });
   count();
   openSpike(now.id);
   watchLimit(now.bill.currency);
 }
 
-function settle(saved) {
+function settle(saved, how = 'back') {
   const mine = job, { bill } = now;
   hush();
-  saved = Math.round(saved * 100) / 100;
-  const full = bill.total ?? now.itemsTotal, due = Math.round((full - saved) * 100) / 100;
-  const open = now.flags.filter((f) => f.amount > 0 && !f.fine);
+  saved = cents(saved);
+  const full = bill.total ?? now.itemsTotal, due = cents(full - saved);
+  const mineKept = how === 'kept', open = mineKept ? ticked() : now.flags.filter((f) => f.amount > 0 && !f.fine);
   const lines = corrected(bill, open, saved > 0);
   const party = now.party ||= { people: ['You'], byItem: false, eaters: bill.items.map(() => []), named: false };
-  spike.put({ id: now.id, at: Date.now(), bill, sample: now.sample, changed: now.changed, saved });
+  spike.put({ id: now.id, at: Date.now(), bill, sample: now.sample, changed: now.changed, saved, how, stage: mineKept ? 'before' : 'paid', gone: saved > 0 ? open.map((f) => f.ref) : [] });
+  rival = null;
   count();
   watchLimit(bill.currency);
   $('paper').querySelectorAll('.line').forEach((l) => l.classList.toggle('struck', saved > 0 && open.some((f) => f.ref === l.dataset.ref)));
 
   const canvas = h('canvas', { role: 'img' }), peopleBox = h('div', { class: 'people' }), modeBox = h('div'), sharesBox = h('div');
-  const shares = () => split({ total: due, items: lines, eaters: party.byItem ? party.eaters : [], people: party.people.length });
+  const shares = () => split({ total: due, items: lines, eaters: party.byItem ? party.eaters : [], people: party.people.length, digits: digits(bill.currency) });
   const blurb = () => {
     const n = party.people.length, each = shares(), even = !party.byItem;
     const foot = n > 1 ? (even ? `Split ${n} ways, ${money(each[0])} each` : `Split ${n} ways by what we had`) : 'Check yours before you pay';
-    return saved > 0 ? { top: n > 1 ? 'We got back' : 'I got back', big: tidy(saved), foot } : { top: n > 1 ? 'Splitting' : 'Checked', big: tidy(due), foot };
+    return saved > 0 ? { top: mineKept ? (n > 1 ? 'We saved' : 'I saved') : n > 1 ? 'We got back' : 'I got back', big: tidy(saved), foot } : { top: n > 1 ? 'Splitting' : 'Checked', big: tidy(due), foot };
   };
   const paintCard = () => {
     const words = blurb(), worst = (saved > 0 ? open : now.flags.filter((f) => f.amount > 0)).slice().sort((a, b) => b.amount - a.amount).slice(0, 3);
@@ -521,7 +647,7 @@ function settle(saved) {
       party.byItem ? h('p', { class: 'fine', style: 'margin:0 0 14px' }, 'Nobody picked means everybody shares it. Fees and tax follow what each person had.') : null].filter(Boolean)));
     const each = shares();
     sharesBox.replaceChildren(h('ul', { class: 'shares' }, ...party.people.map((p, i) => h('li', {}, h('b', {}, p), h('span', { class: 'num' }, money(each[i])),
-      i ? h('button', { class: 'plate small', 'aria-label': `Send ${p} their share`, onclick: () => share(`Hi ${p}, your share of ${bill.shop} is ${money(each[i])}.${saved > 0 ? ` That’s after getting ${money(saved)} back.` : ''}${payWords(bill.currency, each[i])}`) }, 'Send') : null,
+      i ? h('button', { class: 'plate small', 'aria-label': `Send ${p} their share`, onclick: () => share(`Hi ${p}, your share of ${bill.shop} is ${money(each[i])}.${saved > 0 ? ` That’s after ${mineKept ? `taking ${money(saved)} off` : `getting ${money(saved)} back`}.` : ''}${payWords(bill.currency, each[i])}`) }, 'Send') : null,
       i && payTo(bill.currency).ready && each[i] > 0 ? h('button', { class: 'plate small', 'aria-label': `QR code for ${p}`, onclick: () => showQr(p, each[i], bill.currency, bill.shop) }, 'QR') : null))),
       many ? payBox(bill.currency, paintSplit) : '');
     paintCard();
@@ -530,32 +656,31 @@ function settle(saved) {
   const named = h('input', { type: 'checkbox' });
   named.checked = party.named;
   named.onchange = () => { party.named = named.checked; paintCard(); };
-  const head = h('div', {}, saved > 0 ? h('div', { class: 'stamp' }, 'Refunded') : null, h('h2', {}, saved > 0 ? `You got ${money(saved)} back.` : `${money(due)} to pay`), saved > 0 ? verdict('refunded') : null);
+  const head = h('div', {}, saved > 0 ? h('div', { class: 'stamp' }, mineKept ? 'Saved' : 'Refunded') : null, h('h2', {}, saved > 0 ? (mineKept ? `You kept ${money(saved)}.` : `You got ${money(saved)} back.`) : `${money(due)} to pay`), saved > 0 ? verdict(mineKept ? 'kept' : 'refunded') : null);
   $('side').replaceChildren(h('section', { class: 'settle' }, head,
     h('div', { class: 'card-row' }, canvas, h('div', {},
       h('div', { class: 'row-buttons' }, h('button', { class: 'plate', onclick: send }, 'Send the card'), h('button', { class: 'plate white', onclick: save }, 'Save it')),
       h('label', { class: 'tick' }, named, bill.online ? 'Show the company’s name' : 'Show the shop’s name'))),
     h('h3', {}, 'Split it'), peopleBox, modeBox, sharesBox,
-    h('div', { class: 'row-buttons' }, h('button', { class: 'plate', onclick: () => openSpike(now.id) }, 'Put it on my spike'), h('button', { class: 'quiet', onclick: () => { now.party = party; result(job); } }, 'Back to the bill'), h('button', { class: 'quiet', onclick: goHome }, 'Check another'))));
+    h('div', { class: 'row-buttons' }, h('button', { class: 'plate', onclick: () => openSpike(now.id) }, saved > 0 ? 'Add it to my savings' : 'See my savings'), h('button', { class: 'quiet', onclick: () => { now.party = party; result(job, mineKept); } }, 'Back to the bill'), h('button', { class: 'quiet', onclick: goHome }, 'Check another'))));
   paintSplit();
   $('side').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' });
   if (saved > 0) setTimeout(() => mine === job && confetti(head), 260);
 }
 const smallPrint = () => h('p', { class: 'fine' }, `${live ? '' : 'You’re in the demo, with prepared bills and your device’s own voice. '}${live ? 'Voices are AI-generated. ' : ''}Red Pen can misread a bill, so compare before you send anything. It isn’t legal advice.`);
 
-const count = () => { const n = spike.all().length; $('spikeCount').textContent = n ? `(${n})` : ''; };
+const count = () => { $('spikeCount').textContent = savedWords(); };
 
 function openSpike(fresh) {
-  const list = spike.all(), saved = spike.saved();
+  const list = spike.all();
   $('spikeBody').replaceChildren(
-    h('h2', {}, 'My spike'),
-    h('p', { class: 'saved' }, saved.length ? `You got back ${new Intl.ListFormat('en').format(saved.map(([c, n]) => money(n, c)))}.` : list.length ? 'Nothing back yet. Refunds will add up here.' : 'No bills yet. Check one and it lands here.'),
-    budgetBox(() => openSpike()),
+    h('h2', {}, 'My savings'), savedHead(), goalBox(() => openSpike()), leakBox() || '',
+    budgetBox(() => openSpike()), list.length ? h('h3', {}, 'My bills') : '', ...((open) => (open.length ? [h('p', { class: 'limit-line over' }, `${toAskWords(open)} is still worth asking about.`)] : []))(list.filter((b) => b.found > 0 && !b.saved && !b.asked)),
     h('div', { class: 'stack' }, ...list.map((b, i) => h('div', { class: `slip${b.id === fresh ? ' new' : ''}`, style: `--r:${[-2, 1.4, -0.8, 2.1, -1.5][i % 5]}deg` },
       h('b', {}, b.bill.shop), h('span', {}, money(b.bill.total ?? 0, b.bill.currency)),
-      h('div', {}, h('button', { 'aria-label': `Open ${b.bill.shop}`, onclick: () => { $('spike').close(); start({ ...b, bill: structuredClone(b.bill) }); } }, 'Open'),
-        h('span', {}, b.saved > 0 ? `${money(b.saved, b.bill.currency)} back` : b.asked ? `Waiting for ${money(b.asked.amount, b.bill.currency)}` : ''),
-        b.asked && !b.saved ? h('button', { onclick: () => { spike.put({ ...b, saved: b.asked.amount, asked: null }); openSpike(); } }, 'It arrived') : null,
+      h('div', {}, h('button', { 'aria-label': `Open ${b.bill.shop}`, onclick: () => { $('spike').close(); start({ ...b, stage: b.stage || 'paid', bill: structuredClone(b.bill) }); } }, 'Open'),
+        h('span', {}, b.saved > 0 || b.better > 0 ? (b.how === 'kept' ? `${money((b.saved || 0) + (b.better || 0), b.bill.currency)} kept` : `${money(b.saved, b.bill.currency)} back`) : b.asked ? `Waiting for ${money(b.asked.amount, b.bill.currency)}` : b.found > 0 ? `${money(b.found, b.bill.currency)} to ask about` : ''),
+        b.asked && !b.saved ? h('button', { onclick: () => { spike.put({ ...b, saved: b.asked.amount, how: 'back', asked: null }); count(); openSpike(); } }, 'It arrived') : null,
         b.asked && !b.saved ? h('button', { onclick: () => calendar(b) }, 'Calendar') : null,
         h('button', { 'aria-label': `Remove ${b.bill.shop}`, onclick: () => { spike.pull(b.id); count(); openSpike(); } }, 'Remove'))))),
     list.length ? h('button', { class: 'quiet', onclick: exportBills }, 'Download as a spreadsheet') : '');
@@ -563,11 +688,12 @@ function openSpike(fresh) {
 }
 
 // ---- Starting -------------------------------------------------------------------------------
-async function start({ id, bill, sample = null, photo = null, changed = false }) {
+async function start({ id, bill, sample = null, photo = null, changed = false, stage: when = stage }) {
   const mine = ++job;
+  $('rivalNote').hidden = true;
   hush();
   stop();
-  now = { id, bill, sample, photo, changed, words: {}, says: {}, flags: [], party: null };
+  now = { id, bill, sample, photo, changed, stage: when, words: {}, says: {}, flags: [], party: null };
   await ready;
   if (mine !== job) return;
   $('photoClip').hidden = !photo;
@@ -579,11 +705,67 @@ async function start({ id, bill, sample = null, photo = null, changed = false })
   $('side').replaceChildren(h('p', { class: 'wait' }, 'Going through it line by line'));
   const wasHome = document.body.dataset.view === 'home';
   view('counter');
+  if (!wasHome) scrollTo(0, 0);
   await wait(wasHome ? 780 : 120);
   if (mine !== job) return;
   $('paper').style.visibility = '';
   await printBill(mine);
   if (mine === job) result(mine);
+}
+
+const picture = async (file) => (file.type === 'application/pdf' ? shrink(await (await import('./pdf.js')).pdfToCanvas(file), 2600) : shrink(await createImageBitmap(file, { imageOrientation: 'from-image' })));
+async function extract(file, words, photo) {
+  // PDFs go to Document AI for their text. If that fails, the picture of the page is read instead.
+  if (file?.type === 'application/pdf' && file.size < 3.9e6) words = await fetch(`api/pdf?language=${INDIAN.includes(lang) ? lang : 'en'}`, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: file }).then((r) => (r.ok ? r.json() : null)).then((d) => d?.text || null).catch(() => null);
+  return (await api('read', words ? { text: words } : { image: photo })).bill;
+}
+
+// ---- A pile of bills, read in the background ------------------------------------------------
+const pile = { files: [], done: 0, bad: [], ids: [], busy: 0, total: 0 };
+async function readMany(files) {
+  const good = files.filter((f) => f.type.startsWith('image/') || f.type === 'application/pdf');
+  await ready;
+  if (!live) return toast('Checking your own bills needs the live app with a Sarvam key. Try one of the samples.');
+  if (!good.length) return toast('Use screenshots, photos or PDFs.', true);
+  if (good.length > 20) toast('I’ll take the first 20. Add the rest when these are done.');
+  if (!pile.busy && !pile.files.length) Object.assign(pile, { done: 0, bad: [], ids: [], total: 0 });
+  pile.files.push(...good.slice(0, 20));
+  pile.total += Math.min(20, good.length);
+  if (globalThis.Notification?.permission === 'default') Notification.requestPermission().catch(() => {});
+  paintPile();
+  while (pile.busy < 2 && pile.files.length) { pile.busy++; nextInPile(); }
+}
+async function nextInPile() {
+  for (let file; (file = pile.files.shift());) {
+    try {
+      const bill = await extract(file, null, await picture(file)), id = `b${Date.now()}-${pile.done}`;
+      if (!ALL_COUNTRIES.includes(bill.country)) bill.country = env.country;
+      const { flags } = check(bill, (n) => money(n, bill.currency));
+      spike.put({ id, at: Date.now(), bill, sample: null, saved: 0, stage: 'paid', found: roundTo(toAsk(flags) + taxOnTop(flags), digits(bill.currency)) });
+      pile.ids.push(id);
+    } catch (err) { console.error(file.name, err); pile.bad.push(file.name); }
+    pile.done++;
+    paintPile();
+    if ($('spike').open) openSpike();
+  }
+  if (--pile.busy) return;
+  $('pile').hidden = true;
+  count();
+  const read = spike.all().filter((b) => pile.ids.includes(b.id)), hits = read.filter((b) => b.found > 0);
+  alertUser(`${read.length} of ${pile.total} bills read.`, hits.length ? `${toAskWords(hits)} worth asking about in ${hits.length} of them.` : read.length ? 'Nothing to dispute in them.' : 'Try clearer pictures.');
+  if (pile.bad.length) setTimeout(() => toast(`I couldn’t read ${new Intl.ListFormat('en').format(pile.bad.slice(0, 3))}.`, true), 5700);
+  if (read.length && !document.querySelector('dialog[open]')) openSpike(read[0].id);
+}
+function paintPile() {
+  $('pile').hidden = false;
+  $('pile').style.setProperty('--w', pile.done / pile.total);
+  $('pileWords').textContent = `Reading bill ${Math.min(pile.total, pile.done + 1)} of ${pile.total}. Carry on, I’ll tell you when it’s done.`;
+}
+/** Adds up what is worth asking about, per currency. */
+function toAskWords(bills) {
+  const sums = {};
+  for (const b of bills) sums[b.bill.currency] = roundTo((sums[b.bill.currency] || 0) + b.found, 3);
+  return new Intl.ListFormat('en').format(Object.entries(sums).map(([c, n]) => money(n, c)));
 }
 
 async function readBill(source) {
@@ -596,7 +778,7 @@ async function readBill(source) {
   hush();
   let photo = null, words = file ? null : source;
   if (file) {
-    try { photo = isPdf ? shrink(await (await import('./pdf.js')).pdfToCanvas(file), 2600) : shrink(await createImageBitmap(file, { imageOrientation: 'from-image' })); } catch { return toast('That file could not be opened. Try a screenshot instead.', true); }
+    try { photo = await picture(file); } catch { return toast('That file could not be opened. Try a screenshot instead.', true); }
   }
   if (mine !== job) return;
   stop();
@@ -610,9 +792,7 @@ async function readBill(source) {
   $('side').replaceChildren(h('p', { class: 'wait' }, 'Reading your bill'), h('p', {}, 'Every line gets copied out first, then the sums get checked.'));
   view('counter');
   try {
-    // PDFs go to Document AI for their text. If that fails, the picture of the page is read instead.
-    if (isPdf && file.size < 3.9e6) words = await fetch(`api/pdf?language=${INDIAN.includes(lang) ? lang : 'en'}`, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: file }).then((r) => (r.ok ? r.json() : null)).then((d) => d?.text || null).catch(() => null);
-    const { bill } = await api('read', words ? { text: words } : { image: photo });
+    const bill = await extract(file, words, photo);
     if (mine === job) start({ id: `b${Date.now()}`, bill, photo });
   } catch (err) {
     if (mine !== job) return;
@@ -644,7 +824,7 @@ function shrink(img, max = 1800) {
 terrazzo($('counter'));
 $('home').onclick = goHome;
 $('shoot').onclick = () => $('file').click();
-$('file').onchange = (e) => { readBill(e.target.files[0]); e.target.value = ''; };
+$('file').onchange = (e) => { const files = [...e.target.files]; e.target.value = ''; files.length > 1 ? readMany(files) : readBill(files[0]); };
 $('pasteText').onclick = () => openText();
 $('textBox').onclose = () => {
   if (stopNote) { stopNote().catch(() => {}); stopNote = null; $('sayBill').textContent = 'Say it instead'; }
@@ -676,11 +856,12 @@ $('sayBill').onclick = async () => {
     $('sayBill').textContent = 'Stop, that’s all';
   } catch (err) { toast(micProblem(err), true); }
 };
+$('stage').querySelectorAll('button').forEach((b) => { b.onclick = () => setStage(b.dataset.stage); });
 $('openSpike').onclick = () => openSpike();
 $('photoClip').onclick = () => $('photoView').showModal();
 document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => start({ id: `sample-${b.dataset.sample}`, sample: b.dataset.sample, bill: structuredClone(SAMPLES[b.dataset.sample].bill) })));
 worldPicker((what) => {
-  if (what === 'country') { if ($('spike').open) openSpike(); return; }
+  if (what === 'country') { if ($('spike').open) openSpike(); if (now?.ui && $('side').contains(now.ui.list)) totals(); return; }
   lang = env.lang;
   hush();
   setLanguage(lang);
@@ -688,12 +869,13 @@ worldPicker((what) => {
   if (now?.ui && $('side').contains(now.ui.list)) { drawFlags(now.ui.list); fillSay(now.ui.say); }
   if (!live && lang !== 'en') toast('Switching the whole page needs the live app with a Sarvam key. The demo has messages in हिन्दी, Español and Français.');
 });
+setupReader();
 setupTalk({ hush, voice, talk, limits, current: () => (document.body.dataset.view === 'counter' && now?.flags ? now : null) });
 ready.then(() => { if (lang !== 'en') setLanguage(lang); lateRefunds(); });
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dropping'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
-addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('dropping'); readBill(e.dataTransfer.files[0]); });
+addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('dropping'); const files = [...e.dataTransfer.files]; files.length > 1 ? readMany(files) : readBill(files[0]); });
 addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])][0]; if (f) return readBill(f);
   const text = e.clipboardData?.getData('text/plain')?.trim();
   if (text?.length > 20 && document.body.dataset.view === 'home' && !e.target.closest?.('input,textarea')) openText(text.slice(0, 9000));

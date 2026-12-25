@@ -3,8 +3,8 @@ import { api, env, store, toast } from './kit.js';
 import { isRtl } from './world.js';
 
 // Never touched: bills, names, amounts, and anything already written in the person's language.
-const SKIP = '[data-raw],.paper,.flags,blockquote,q,select,option,script,style,textarea,.logo,.person,.shares b,.who span,.who button,.num,.sum,.amt,.no,.chat-log,.slip b,svg';
-const AMOUNT = /(?:[₹$£€¥₩]\s?|\b[A-Z]{3}\s)?-?\d[\d.,]*%?/g;
+const SKIP = '[data-raw],.paper,.flags b,.flags p:not(.step),.flags a,.flags .src,blockquote,q,select,option,script,style,textarea,.logo,.person,.shares b,.who span,.who button,.num,.sum,.amt,.no,.chat-log,.slip b,svg';
+const AMOUNT = /(?:\b[A-Z]{1,3}[$¥]\s?|[₹$£€¥₩]\s?|\b[A-Z]{3}\s)?-?\d[\d.,]*%?/g;
 const original = new WeakMap(), nodes = new Set();
 let words = {}, timer = 0, lang = 'en';
 

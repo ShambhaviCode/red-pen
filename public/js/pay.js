@@ -4,7 +4,10 @@ export const METHODS = {
   sepa: { name: 'Bank transfer', currency: 'EUR', label: 'Your IBAN', hint: 'DE89 3704 0044 0532 0130 00', ok: ibanOk },
   paypal: { name: 'PayPal', currency: null, label: 'Your PayPal.me name', hint: 'yourname', ok: (v) => /^[a-z0-9]{1,20}$/i.test(v) },
 };
-export const methodFor = (currency) => (currency === 'INR' ? 'upi' : currency === 'EUR' ? 'sepa' : 'paypal');
+import { digits } from './currency.js';
+const PAYPAL = new Set('AUD BRL CAD CNY CZK DKK EUR HKD HUF ILS JPY MYR MXN TWD NZD NOK PHP PLN GBP SGD SEK CHF THB USD'.split(' '));
+/** Null when no payment code covers the currency. */
+export const methodFor = (currency) => (currency === 'INR' ? 'upi' : currency === 'EUR' ? 'sepa' : PAYPAL.has(currency) ? 'paypal' : null);
 
 /** IBAN check digits: move the first four characters to the end, letters become numbers, remainder must be 1. */
 export function ibanOk(value) {
@@ -18,7 +21,7 @@ export function ibanOk(value) {
 const plain = (s, n) => s.normalize('NFKD').replace(/[^\x20-\x7e]/g, '').replace(/[&=?#%\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 /** The text inside the QR code. */
 export function payload(method, { to, name, amount, currency, note }) {
-  const sum = amount.toFixed(2);
+  const sum = amount.toFixed(method === 'paypal' && ['HUF', 'TWD'].includes(currency) ? 0 : digits(currency || 'EUR'));
   if (method === 'upi') return `upi://pay?${[['pa', to], ['pn', plain(name, 40) || 'Friend'], ['am', sum], ['cu', 'INR'], ['tn', plain(note, 40)]].map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%40/g, '@')}`).join('&')}`;
   if (method === 'sepa') return ['BCD', '002', '1', 'SCT', '', name.trim().slice(0, 70), to.replace(/\s/g, '').toUpperCase(), `EUR${sum}`, '', '', plain(note, 100)].join('\n');
   return `https://paypal.me/${encodeURIComponent(to)}/${sum}${currency}`;

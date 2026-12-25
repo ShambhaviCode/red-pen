@@ -1,5 +1,6 @@
 // Every sum is checked here in plain code, never by a language model.
 // Shared by the page and the tests.
+import { digits, roundTo, slackFor } from './currency.js';
 
 const DARK = { rule: 'India’s dark pattern rules, 2023', url: 'https://www.barandbench.com/law-firms/view-point/from-nudge-to-notice-what-indias-dark-pattern-orders-mean-for-digital-business' };
 const RULES = {
@@ -60,7 +61,6 @@ export function guessType(name, online = false) {
   return TYPES.find(([, re]) => re.test(name))?.[0] || 'other';
 }
 
-const round = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const key = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
@@ -71,9 +71,9 @@ const key = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
  */
 export function check(bill, money = (n) => n.toFixed(2)) {
   const flags = [];
-  const { items, charges } = bill;
+  const { items, charges } = bill, d = digits(bill.currency), round = (n) => roundTo(n, d);
   const big = Math.max(bill.total || 0, sum(items.map((i) => i.amount)));
-  const slack = big > 200 ? 1 : 0.05; // tills round the total
+  const slack = slackFor(bill.currency, big); // tills round the total
   const byCode = 'Checked by calculation';
 
   items.forEach((item, i) => {
@@ -81,7 +81,7 @@ export function check(bill, money = (n) => n.toFixed(2)) {
     if (item.qty && item.rate) {
       const right = round(item.qty * item.rate);
       const over = round(item.amount - right);
-      if (over > 0.05) flags.push({ ref, kind: 'maths', amount: over, sure: byCode, title: `${item.name}: the sum is wrong`, why: `${item.qty} × ${money(item.rate)} is ${money(right)}. The bill says ${money(item.amount)}.`, ask: `${item.name}: ${item.qty} × ${money(item.rate)} is ${money(right)}, but I was charged ${money(item.amount)}.` });
+      if (over > Math.min(0.05, slack)) flags.push({ ref, kind: 'maths', amount: over, sure: byCode, title: `${item.name}: the sum is wrong`, why: `${item.qty} × ${money(item.rate)} is ${money(right)}. The bill says ${money(item.amount)}.`, ask: `${item.name}: ${item.qty} × ${money(item.rate)} is ${money(right)}, but I was charged ${money(item.amount)}.` });
     }
     if (item.mrp && item.rate && item.rate > item.mrp + 0.01) {
       flags.push({ ref, kind: 'mrp', amount: round((item.rate - item.mrp) * (item.qty || 1)), sure: byCode, title: `${item.name}: above the printed price`, why: `The pack price is ${money(item.mrp)}, but you were charged ${money(item.rate)}.`, ask: `${item.name} has ${money(item.mrp)} printed on the pack, but I was charged ${money(item.rate)}.` });
@@ -135,8 +135,8 @@ export function check(bill, money = (n) => n.toFixed(2)) {
     // Was tax put on the extra charges too, or only on the items?
     const taxPaid = sum(taxLines.map((c) => c.amount));
     const wide = Math.abs(taxPaid - rate * (withTax - taxPaid)) < Math.abs(taxPaid - rate * base);
-    const taxOn = (f) => (f.ref !== 'total' && (wide || !f.ref.startsWith('charge')) ? round(f.amount * rate * 1e4) / 1e4 : 0);
-    flags.forEach((f) => { f.tax = taxOn(f); });
+    const taxOn = (f) => (f.ref !== 'total' && (wide || !f.ref.startsWith('charge')) ? roundTo(f.amount * rate, 4) : 0);
+    flags.forEach((f) => { f.tax = taxOn(f); f.d = d; });
     return { flags, itemsTotal };
   }
   return { flags, itemsTotal };
@@ -144,5 +144,5 @@ export function check(bill, money = (n) => n.toFixed(2)) {
 
 const open = (flags) => flags.filter((f) => !f.fine);
 /** What is worth asking about, leaving out anything the reader said is fine. */
-export const toAsk = (flags) => round(sum(open(flags).map((f) => f.amount)));
-export const taxOnTop = (flags) => round(sum(open(flags).map((f) => f.tax || 0)));
+export const toAsk = (flags) => roundTo(sum(open(flags).map((f) => f.amount)), 3);
+export const taxOnTop = (flags) => roundTo(sum(open(flags).map((f) => f.tax || 0)), flags[0]?.d ?? 2);

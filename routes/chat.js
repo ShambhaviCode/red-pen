@@ -18,7 +18,7 @@ You can run this site as well. Pick an action only when they ask for it, otherwi
 - "language": switch the whole site to another language. value is its code, such as en, hi, ta, te, bn, es or fr. Odia is od. Write the reply in that language.
 - "savings": open the page with their savings, bills, goal and limits.
 - "add_bill": let them add a photo or PDF of a bill.
-- "sample": open a made-up sample bill. value is mumbai for a food order, berlin for world food, london for gig tickets or newyork for a hotel.
+- "sample": open a made-up sample bill. value is mumbai for a food order, cab for a cab ride, hospital for a hospital bill, phone for a phone bill, dinner for a restaurant, shop for a supermarket, london for concert tickets, newyork for a hotel or berlin for world food.
 - "practice": start a practice refund call with a pretend support agent.
 - "read_aloud": read the open bill out loud.
 Reply with JSON only: {"reply":"what you say","action":"none","value":""}
@@ -33,7 +33,7 @@ ${notes}
 Reply with JSON only: {"reply":"what Asha says","refund":true or false,"tip":"one short coaching tip in ${NAMES[lang]} about what the customer just said, or an empty string"}. Set refund to true only in the turn where Asha agrees to pay it back.`;
 
 /** Only actions the site knows, with a value it can use. */
-const SAMPLE = ['mumbai', 'berlin', 'london', 'newyork'];
+const SAMPLE = ['mumbai', 'berlin', 'london', 'newyork', 'cab', 'hospital', 'phone', 'dinner', 'shop'];
 function action(data) {
   const name = text(data?.action, 20), value = text(data?.value, 20);
   if (name === 'language') return KNOWN.has(value) ? { action: name, value } : {};

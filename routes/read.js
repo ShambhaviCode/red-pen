@@ -35,7 +35,7 @@ const BILL = shape({
 const CHARGES = {
   service: 'A tip, gratuity or restaurant service charge, under any name, such as staff contribution or S.C.',
   platform: 'A fee for using the seller or app: platform, convenience, booking, handling, processing, resort or service fee',
-  addon: 'An optional extra added to the order: donation, insurance, refund protection, membership or warranty',
+  addon: 'An optional extra added to the order: donation, insurance, refund protection, membership, warranty or a caller tune',
   packaging: 'Packaging for a delivery',
   tax: 'A government tax such as GST, VAT, IVA or sales tax',
   cover: 'A cover, table or bread charge',
@@ -43,6 +43,7 @@ const CHARGES = {
   delivery: 'Delivery or shipping',
   discount: 'A discount or coupon',
   rounding: 'Rounding of the total',
+  toll: 'A road toll, parking or airport entry on a cab or travel bill',
   other: 'Any other extra charge',
 };
 

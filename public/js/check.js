@@ -9,6 +9,9 @@ const RULES = {
     platform: { title: 'A fee added at checkout', why: 'If the price you first saw didn’t include it, that can count as drip pricing, which the rules ban.', ...DARK },
     service: { title: 'Service charge you can refuse', why: 'Restaurants in India can’t add a service charge by default. Paying it is your choice.', rule: 'CCPA guidelines 2022, upheld by the Delhi High Court in 2025', url: 'https://www.newsonair.gov.in/delhi-hc-rules-restaurants-cant-impose-mandatory-service-charge-in-bills' },
     bag: { title: 'Carry bag charge', why: 'A shop should tell you about this before you choose your things, not at the till.', rule: 'National consumer commission, Big Bazaar case, 2020', url: 'https://www.livelaw.in/news-updates/ncdrc-big-bazaar-carry-bags-additional-costs-167675' },
+    ridetip: { title: 'A tip taken before the ride', why: 'Cab apps in India may only ask for a tip once the trip is over, and it’s always your choice.', rule: 'Motor Vehicle Aggregator Guidelines 2025, clause 14.15', url: 'https://morth.gov.in/backend/documents/uploaded/1786532826_y7Cm8mbmmL.pdf' },
+    vas: { title: 'A paid extra you may not have agreed to', why: 'Phone companies in India need your clear yes before they start one. If you never gave it, ask them to stop it and refund you.', rule: 'Telecom regulator TRAI, value added services', url: 'https://www.trai.gov.in/sites/default/files/Press_Release_No.69_of_2014.pdf' },
+    misc: { title: 'No details given', why: 'Patients in India can ask for a detailed bill, line by line. Find out what this covers.', rule: 'Charter of Patients’ Rights, health ministry, 2021', url: 'https://clinicalestablishments.mohfw.gov.in/sites/default/files/2023-06/3181.pdf' },
   },
   GB: {
     addon: { title: 'An extra you may not have picked', why: 'UK sellers need your clear yes for paid extras. A box ticked for you doesn’t count.', rule: 'UK government guidance, 2025', url: 'https://www.gov.uk/government/publications/getting-consent-for-additional-charges-when-selling-online/getting-consent-for-additional-charges-when-selling-online' },
@@ -40,6 +43,14 @@ function ruleFor(bill, type) {
   return rule && (!rule.only || rule.only.includes(bill.kind)) ? rule : null;
 }
 
+/** Some charges have a rule of their own, depending on the kind of bill they are on. */
+function special(bill, c) {
+  if (bill.kind === 'travel' && TIP.test(c.name)) return 'ridetip';
+  if (VAS.test(c.name)) return 'vas';
+  if (bill.kind === 'medical' && (c.type === 'other' || /misc|sundr|other charges/i.test(c.name))) return 'misc';
+  return c.type;
+}
+
 const TYPES = [
   ['discount', /discount|coupon|offer|promo|descuento|desconto|remise|rabatt|sconto/i],
   ['rounding', /round|redond|arrond/i],
@@ -47,14 +58,16 @@ const TYPES = [
   ['service', /service|servicio|servi[cç]o|servizio|gratuity|\btip\b|propina|gorjeta|pourboire|bedienung|staff (?:contribution|welfare)|\bs\.? ?c\.?$/i],
   ['cover', /cover|couvert|coperto|cubierto|bread|\bpan\b|\bpain\b/i],
   ['bag', /\bbag|sacola|bolsa|\bsac\b/i],
+  ['toll', /\btolls?\b|parking/i],
   ['delivery', /deliver|shipping|env[ií]o|entrega|livraison|versand/i],
 ];
 const TIP = /\btips?\b|gratuity|propina|gorjeta|pourboire/i;
+const VAS = /(?:caller|hello|ring) ?(?:back )?tunes?|value added|\bvas\b/i;
 const ADDON = /donat|charit|foundation|insurance|protect|membership|\bpass\b|warranty|seguro|assurance|versicherung/i;
 const PLATFORM = /platform|convenience|handling|booking|process|admin|resort|destination|amenit|facility|surge|small (?:cart|order)|service fee|checkout fee/i;
 export function guessType(name, online = false) {
   if (/staff/i.test(name)) return 'service';
-  if (ADDON.test(name)) return 'addon';
+  if (ADDON.test(name) || VAS.test(name)) return 'addon';
   if (online && TIP.test(name)) return 'service';
   if (PLATFORM.test(name)) return 'platform';
   if (/packag/i.test(name)) return 'packaging';
@@ -74,7 +87,7 @@ export function check(bill, money = (n) => n.toFixed(2)) {
   const { items, charges } = bill, d = digits(bill.currency), round = (n) => roundTo(n, d);
   const big = Math.max(bill.total || 0, sum(items.map((i) => i.amount)));
   const slack = slackFor(bill.currency, big); // tills round the total
-  const byCode = 'Checked by calculation';
+  const byCode = 'Checked by calculation', care = bill.kind === 'medical';
 
   items.forEach((item, i) => {
     const ref = `item:${i}`;
@@ -87,7 +100,7 @@ export function check(bill, money = (n) => n.toFixed(2)) {
       flags.push({ ref, kind: 'mrp', amount: round((item.rate - item.mrp) * (item.qty || 1)), sure: byCode, title: `${item.name}: above the printed price`, why: `The pack price is ${money(item.mrp)}, but you were charged ${money(item.rate)}.`, ask: `${item.name} has ${money(item.mrp)} printed on the pack, but I was charged ${money(item.rate)}.` });
     }
     const twin = items.findIndex((o, j) => j < i && key(o.name) === key(item.name) && o.amount === item.amount && item.amount > 0);
-    if (twin >= 0) flags.push({ ref, kind: 'twice', amount: item.amount, sure: byCode, title: `${item.name} is on the bill twice`, why: 'Two separate lines, same price. Fine if you ordered it twice.', ask: `${item.name} is listed twice, ${money(item.amount)} each time. Please check if that’s a mistake.` });
+    if (twin >= 0) flags.push({ ref, kind: 'twice', amount: item.amount, sure: byCode, title: `${item.name} is on the bill twice`, why: care ? 'Two separate lines, same price. That’s only right if it was done twice.' : 'Two separate lines, same price. Fine if you ordered it twice.', care, ask: `${item.name} is listed twice, ${money(item.amount)} each time. Please check if that’s a mistake.` });
   });
 
   const itemsTotal = round(sum(items.map((i) => i.amount)));
@@ -105,13 +118,16 @@ export function check(bill, money = (n) => n.toFixed(2)) {
     if (expected !== null && c.type !== 'discount' && c.amount - expected > Math.max(0.05, slack / 2)) {
       flags.push({ ref, kind: 'maths', amount: round(c.amount - expected), sure: byCode, title: `${c.name}: the percentage is wrong`, why: `${c.percent}% should be ${money(round(expected))} at most. The bill says ${money(c.amount)}.`, ask: `${c.name} at ${c.percent}% should be ${money(round(expected))}, but I was charged ${money(c.amount)}.` });
     } else if (c.amount > 0) {
-      const local = ruleFor(bill, c.type);
+      const own = special(bill, c), kind = ruleFor(bill, own) ? own : c.type, local = ruleFor(bill, kind);
       const ask = {
         addon: `${c.name} (${money(c.amount)}) is on my bill and I don’t remember choosing it. Please take it off.`,
         platform: `Was the ${money(c.amount)} ${c.name.toLowerCase()} in the price I was first shown? If not, please refund it.`,
         service: `Please take off the ${money(c.amount)} ${c.name.toLowerCase()}.`,
-      }[c.type] || `What is the ${money(c.amount)} ${c.name.toLowerCase()} for?`;
-      if (local) flags.push({ ref, kind: c.type, amount: c.amount, sure, ask, title: `${c.name}: ${local.title[0].toLowerCase()}${local.title.slice(1)}`, why: local.why, rule: local.rule, url: local.url });
+        ridetip: `A ${money(c.amount)} tip was added before the ride. Please refund it. I’d rather decide after the trip.`,
+        vas: `I don’t remember agreeing to ${c.name} (${money(c.amount)}). Please stop it and refund me.`,
+        misc: `Please give me the details of the ${money(c.amount)} ${c.name.toLowerCase()} charge.`,
+      }[kind] || `What is the ${money(c.amount)} ${c.name.toLowerCase()} for?`;
+      if (local) flags.push({ ref, kind, amount: c.amount, sure, ask, title: `${c.name}: ${local.title[0].toLowerCase()}${local.title.slice(1)}`, why: local.why, rule: local.rule, url: local.url });
       else if (c.type === 'addon') flags.push({ ref, kind: 'addon', amount: c.amount, sure, ask, title: `${c.name}: did you choose this?`, why: 'Extras like this are often ticked for you. If you didn’t pick it, ask for it back.' });
       else if (c.type === 'platform') flags.push({ ref, kind: 'fee', amount: 0, sure, title: `${c.name}: was it in the first price?`, why: `${money(c.amount)} was added on top. Compare the total with the price you were first shown.` });
       else if (c.type === 'service') flags.push({ ref, kind: 'tip', amount: 0, sure, title: 'The tip is already in here', why: `${money(c.amount)} for service is on the bill. You don’t need to tip again unless you want to.` });

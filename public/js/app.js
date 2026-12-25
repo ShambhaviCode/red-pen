@@ -3,7 +3,8 @@ import { split, corrected } from './split.js';
 import { drawCard, confetti } from './card.js';
 import { SAMPLES } from './samples.js';
 import { mark, clear, stop } from './pen.js';
-import { terrazzo } from './terrazzo.js';
+import { rosette } from './rosette.js';
+import { everyday } from './everyday.js';
 import { record, micProblem, say, hush } from './voice.js';
 import { $, h, env, api, toast, nudge, reveal, still, wait, alertUser, money as inCurrency, MIC, BARS } from './kit.js';
 import { ALL_COUNTRIES, currencyOf, countryName, ownName, isRtl, INDIAN } from './world.js';
@@ -35,8 +36,6 @@ let stopMic = null;
 let stage = 'before';  // before: not paid yet, so things can still be taken off. paid: get it back.
 let rival = null;      // the first of two carts being compared
 let pen3d = null;
-const grainEl = h('div', { class: 'grain', 'aria-hidden': 'true' });
-let grained = false;
 
 const money = (n, cur = now.bill.currency) => inCurrency(n, cur);
 
@@ -50,9 +49,6 @@ function view(name) {
   $('counter').inert = home;
   $('shutter').inert = !home;
   pen3d?.awake(home);
-  $('shutter').classList.remove('rattle');
-  void $('shutter').offsetWidth;
-  $('shutter').classList.add('rattle');
   scrollTo(0, 0);
 }
 
@@ -79,7 +75,6 @@ function drawBill() {
   if (!CURRENCIES.includes(bill.currency)) bill.currency = currencyOf(bill.country);
   coin.value = bill.currency;
   $('paper').replaceChildren(
-    grainEl,
     h('header', {}, h('h2', {}, bill.shop), bill.date && h('span', { class: 'meta' }, bill.date), h('div', { class: 'where' }, country, coin)),
     h('hr', { class: 'rule' }),
     ...bill.items.map((i, n) => row(`item:${n}`, i.name, i.qty && i.rate ? `${i.qty} × ${money(i.rate)}` : i.qty > 1 ? `× ${i.qty}` : '', i.amount)),
@@ -99,7 +94,6 @@ async function printBill(mine) {
   $('printer').classList.add('busy');
   $('editHint').hidden = true;
   await document.fonts.ready;
-  if (!grained) { grained = true; import('./grain.js').then(({ grain }) => grain(grainEl)).catch(() => {}); }
   const full = paper.offsetHeight;
   if (!still.matches) {
     const stops = [...paper.children].slice(1).map((el) => el.offsetTop + el.offsetHeight).concat(full);
@@ -110,7 +104,7 @@ async function printBill(mine) {
       frames.push({ transform: at, offset: a }, { transform: at, offset: b });
     });
     frames.at(-1).transform = 'translateY(0)';
-    await paper.animate(frames, { duration: Math.min(2600, 130 * stops.length), easing: 'linear' }).finished.catch(() => {});
+    await paper.animate(frames, { duration: Math.min(1300, 85 * stops.length), easing: 'linear' }).finished.catch(() => {});
   }
   if (mine !== job) return;
   $('printer').classList.remove('busy');
@@ -202,7 +196,7 @@ async function result(mine, redo = false) {
   });
   if (mine !== job || !$('side').contains(ui.sum)) return;
   totals();
-  if (total > 0) tell(now.stage === 'before' ? `You don’t have to pay ${money(cents(total + taxOnTop(found.flags)))} of this. I circled why.` : `Ask for ${money(total)} back. I wrote the message for you.`);
+  if (total > 0) tell(now.stage === 'before' ? `You may not have to pay ${money(cents(total + taxOnTop(found.flags)))} of this. I circled why.` : `Ask for ${money(total)} back. I wrote the message for you.`);
 }
 
 const stageSwitch = (keep) => (keep && now.sw ? now.sw : (now.sw = h('div', { class: 'switch stage', role: 'group', 'aria-label': 'Have you paid?' }, ...[['before', 'Not paid yet'], ['paid', 'Already paid']].map(([v, t]) =>
@@ -252,7 +246,7 @@ function totals(from) {
   ui.sum.hidden = !(total > 0);
   ui.sum.textContent = tidy(total);
   paintVersus(ui.versus);
-  ui.head.textContent = total > 0 ? (early ? 'you don’t have to pay' : 'worth asking about') : flags.some((f) => f.fine) ? 'Nothing left to ask about' : 'Nothing to dispute, but worth knowing';
+  ui.head.textContent = total > 0 ? (early ? 'you may not have to pay' : 'worth asking about') : flags.some((f) => f.fine) ? 'Nothing left to ask about' : 'Nothing to dispute, but worth knowing';
   ui.extra.hidden = early || !(total > 0 && tax >= 0.01);
   ui.extra.textContent = `Plus about ${money(tax)} of tax charged on top.`;
   ui.say.hidden = !(total > 0) || (now.stage === 'before' && now.bill.online);
@@ -736,7 +730,7 @@ async function start({ id, bill, sample = null, photo = null, changed = false, s
   const wasHome = document.body.dataset.view === 'home';
   view('counter');
   if (!wasHome) scrollTo(0, 0);
-  await wait(wasHome ? 780 : 120);
+  await wait(wasHome ? 420 : 60);
   if (mine !== job) return;
   $('paper').style.visibility = '';
   await printBill(mine);
@@ -871,13 +865,11 @@ function shrink(img, max = 1600) {
 }
 
 // ---- Wiring ---------------------------------------------------------------------------------
-terrazzo($('counter'));
+const engraving = rosette($('rosette'));
 $('home').onclick = () => {
   if (document.body.dataset.view !== 'home') return goHome();
   $('shutter').scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' });
-  $('shutter').classList.remove('rattle');
-  void $('shutter').offsetWidth;
-  $('shutter').classList.add('rattle');
+  engraving.turn();
   greetAgain();
 };
 // ---- Adding a bill: drop, choose, photograph, paste, type or say it -------------------------
@@ -950,14 +942,15 @@ $('sayBill').onclick = async () => {
   if (!live) return toast('Saying a bill needs the live app with a Sarvam key. Try one of the samples.');
   hush();
   try {
-    stopNote = await record({ onLevel: (v) => $('sayBill').style.setProperty('box-shadow', `inset 0 0 0 2.5px var(--navy), 0 0 0 ${v * 14}px rgba(214,31,59,.3)`), onLimit: noteDone });
+    stopNote = await record({ onLevel: (v) => $('sayBill').style.setProperty('box-shadow', `inset 0 0 0 1px var(--edge), 0 0 0 ${v * 14}px rgba(196,18,47,.25)`), onLimit: noteDone });
     $('sayBill').textContent = 'Stop, that’s all';
   } catch (err) { toast(micProblem(err), true); }
 };
 $('stage').querySelectorAll('button').forEach((b) => { b.onclick = () => setStage(b.dataset.stage); });
 $('openSpike').onclick = () => { openSpike(); const total = savedWords(); tell(total ? `You’ve saved ${total} so far. Keep going.` : 'Nothing saved yet. Show me a bill and we’ll start.', 'spike'); };
 $('photoClip').onclick = () => $('photoView').showModal();
-document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => start({ id: `sample-${b.dataset.sample}`, sample: b.dataset.sample, bill: structuredClone(SAMPLES[b.dataset.sample].bill) })));
+const openSample = (id) => start({ id: `sample-${id}`, sample: id, bill: structuredClone(SAMPLES[id].bill) });
+everyday($('everyday'), openSample);
 const place = worldPicker((what) => {
   if (what === 'country') { if ($('spike').open) openSpike(); if (now?.ui && $('side').contains(now.ui.list)) totals(); return; }
   lang = env.lang;
@@ -973,7 +966,7 @@ setupReader();
 const ACTIONS = {
   language: (code) => place('lang', code),
   savings: () => openSpike(),
-  sample: (which) => document.querySelector(`[data-sample="${which || 'mumbai'}"]`).click(),
+  sample: (which) => openSample(SAMPLES[which] ? which : 'mumbai'),
   add_bill: () => openAdd(),
   read_aloud: () => (now?.flags && document.body.dataset.view === 'counter' ? readBillAloud() : toast('Open a bill first, then I can read it out.')),
 };
@@ -987,17 +980,9 @@ addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])]
   const text = e.clipboardData?.getData('text/plain')?.trim();
   if (text?.length > 20 && document.body.dataset.view === 'home' && !e.target.closest?.('input,textarea')) openText(text.slice(0, 9000));
 });
-// Sample cards tip towards the cursor.
-if (matchMedia('(hover: hover)').matches && !still.matches) document.querySelectorAll('.poster').forEach((p) => {
-  p.addEventListener('pointermove', (e) => {
-    p.style.setProperty('--ry', `${(e.offsetX / p.offsetWidth - 0.5) * 26}deg`);
-    p.style.setProperty('--rx', `${(0.5 - e.offsetY / p.offsetHeight) * 22}deg`);
-  });
-  p.addEventListener('pointerleave', () => { p.style.removeProperty('--ry'); p.style.removeProperty('--rx'); });
-});
 // The 3D pen loads after everything else and is a bonus: without WebGL the page works the same.
-Promise.all([import('./pen3d.js'), document.fonts.load('40px Shrikhand')]).then(([{ mountPen }]) => {
-  pen3d = mountPen($('shutter'), $('pen3d'), $('inkLayer'));
+Promise.all([import('./pen3d.js'), document.fonts.load('40px Anek')]).then(([{ mountPen }]) => {
+  pen3d = mountPen($('shutter'), $('pen3d'), $('inkLayer'), () => $('shutter').querySelector('.ring'));
   pen3d.awake(document.body.dataset.view === 'home');
 }).catch(() => { $('pen3d').hidden = true; });
 let resized;

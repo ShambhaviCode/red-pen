@@ -104,7 +104,7 @@ async function headline() {
   h1.dir = isRtl(lang) ? 'rtl' : 'ltr';
   h1.classList.toggle('script', /[^\u0000-\u024f\u2000-\u206f]/.test(line)); // the sign lettering only covers Latin
   // Long words shrink until the longest one fits beside the pen, or on the phone.
-  await document.fonts.load('60px Shrikhand').catch(() => {});
+  await document.fonts.load('60px Anek').catch(() => {});
   if (mine !== lang) return;
   h1.style.width = 'min-content';
   const room = Math.min(780, innerWidth > 900 ? innerWidth * 0.64 : innerWidth - 60);

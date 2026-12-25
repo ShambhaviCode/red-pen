@@ -1,4 +1,6 @@
 // The picture people send: what was wrong, and what came back.
+import { engraving } from './rosette.js';
+
 export const CARD = { w: 1080, h: 1350 };
 
 function loop(g, x, y, w, h) {
@@ -19,42 +21,35 @@ function fit(g, text, max) {
 
 /** lines: [{ name, amount }] already formatted. top, big and foot are the words on the card. */
 export async function drawCard(canvas, { shop, lines, top, big, foot }) {
-  await Promise.all(['88px Shrikhand', '700 40px Mukta', '700 40px "Courier Prime"'].map((f) => document.fonts.load(f, 'Aa₹')));
+  await Promise.all(['88px Anek', '700 40px Mukta', '700 40px "Courier Prime"'].map((f) => document.fonts.load(f, 'Aa₹')));
   const { w, h } = CARD, g = canvas.getContext('2d');
   canvas.width = w;
   canvas.height = h;
-  g.fillStyle = '#0c7a62';
+  g.fillStyle = '#0b3a2f';
   g.fillRect(0, 0, w, h);
-  for (let y = 150; y < h; y += 54) {
-    g.fillStyle = 'rgba(255,255,255,.11)'; g.fillRect(0, y, w, 20);
-    g.fillStyle = 'rgba(0,28,21,.2)'; g.fillRect(0, y + 34, w, 14);
-    g.fillStyle = 'rgba(0,28,21,.55)'; g.fillRect(0, y + 48, w, 5);
-  }
-  g.fillStyle = '#ffc71f'; g.fillRect(0, 0, w, 142);
-  g.fillStyle = '#16213e'; g.fillRect(0, 142, w, 9);
-  const shadowed = (text, x, y, size, color, shadow, d) => {
-    g.font = `${size}px Shrikhand, Mukta, serif`;
-    g.fillStyle = shadow; g.fillText(text, x + d, y + d);
-    g.fillStyle = color; g.fillText(text, x, y);
-  };
+  for (const layer of engraving(1500)) g.drawImage(layer, w / 2 - 750, 480 - 750);
+  const words = (text, x, y, size, color) => { g.font = `${size}px Anek, Mukta, sans-serif`; g.letterSpacing = `${-size * 0.03}px`; g.fillStyle = color; g.fillText(text, x, y); g.letterSpacing = '0px'; };
   g.textBaseline = 'alphabetic';
-  shadowed('Red Pen', 58, 102, 88, '#d61f3b', '#16213e', 5);
+  g.strokeStyle = '#ff5166'; g.lineWidth = 7; g.lineCap = 'round';
+  loop(g, 58, 50, 74, 50);
+  words('Red Pen', 156, 96, 62, '#fff');
 
   g.save();
   g.translate(w / 2, 480);
-  g.rotate(-0.045);
+  g.rotate(-0.02);
   const pw = 800, ph = 250 + lines.length * 96, x0 = -pw / 2, y0 = -ph / 2;
-  g.fillStyle = 'rgba(0,28,21,.4)'; g.fillRect(x0 + 12, y0 + 16, pw, ph);
+  g.shadowColor = 'rgba(0,16,12,.6)'; g.shadowBlur = 70; g.shadowOffsetY = 34;
   g.fillStyle = '#fff';
   g.beginPath();
   g.moveTo(x0, y0); g.lineTo(x0 + pw, y0); g.lineTo(x0 + pw, y0 + ph);
   for (let i = 0; i < 40; i++) g.lineTo(x0 + pw - (i + 1) * (pw / 40), y0 + ph + (i % 2 ? 0 : -15));
   g.closePath(); g.fill();
-  g.fillStyle = '#16213e';
+  g.shadowColor = 'transparent';
+  g.fillStyle = '#10251f';
   g.textAlign = 'center';
   g.font = '700 46px "Courier Prime", Mukta, monospace';
   g.fillText(fit(g, shop, pw - 120), 0, y0 + 84);
-  g.strokeStyle = '#9aa5bb'; g.lineWidth = 4; g.setLineDash([16, 12]);
+  g.strokeStyle = '#9db0a7'; g.lineWidth = 3; g.setLineDash([16, 12]);
   g.beginPath(); g.moveTo(x0 + 56, y0 + 122); g.lineTo(x0 + pw - 56, y0 + 122); g.stroke();
   g.setLineDash([]);
   lines.forEach((l, i) => {
@@ -65,18 +60,18 @@ export async function drawCard(canvas, { shop, lines, top, big, foot }) {
     const room = pw - 170 - g.measureText(l.amount).width;
     g.textAlign = 'left';
     g.fillText(fit(g, l.name, room), x0 + 66, y);
-    g.strokeStyle = '#d61f3b'; g.lineWidth = 7; g.lineCap = 'round';
+    g.strokeStyle = '#c4122f'; g.lineWidth = 6; g.lineCap = 'round';
     loop(g, x0 + 34, y - 52, pw - 68, 78);
   });
   g.restore();
 
   g.textAlign = 'center';
-  shadowed(top, w / 2, 938, 76, '#fff', '#07493b', 5);
+  words(top, w / 2, 944, 62, '#fff');
   let size = 236;
-  do { size -= 6; g.font = `${size}px Shrikhand, Mukta, serif`; } while (g.measureText(big).width > w - 130);
-  shadowed(big, w / 2, 1140, size, '#ffc71f', '#d61f3b', 8);
-  g.fillStyle = '#fff';
-  g.font = '700 43px Mukta, sans-serif';
+  do { size -= 6; g.font = `${size}px Anek, Mukta, sans-serif`; } while (g.measureText(big).width > w - 130);
+  words(big, w / 2, 1150, size, '#fff');
+  g.fillStyle = '#dcebe2';
+  g.font = '400 42px Mukta, sans-serif';
   g.fillText(fit(g, foot, w - 120), w / 2, 1258);
   g.textAlign = 'left';
 }
@@ -84,7 +79,7 @@ export async function drawCard(canvas, { shop, lines, top, big, foot }) {
 /** Scraps of paper for a refund. */
 export function confetti(el) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const box = el.getBoundingClientRect(), colors = ['#ffc71f', '#d61f3b', '#0c7a62', '#fff', '#16213e'];
+  const box = el.getBoundingClientRect(), colors = ['#c4122f', '#fff', '#0b3a2f', '#dcebe2', '#ff5166'];
   const layer = document.createElement('div');
   layer.className = 'confetti';
   layer.setAttribute('aria-hidden', 'true');

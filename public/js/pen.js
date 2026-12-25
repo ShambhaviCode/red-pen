@@ -1,7 +1,7 @@
 // The red pen: hand-drawn loops around lines of the bill, with a pen that follows the ink.
 const NS = 'http://www.w3.org/2000/svg';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-const PEN = `<svg viewBox="0 0 46 178" xmlns="${NS}"><path d="M23 178l-6-19h12z" fill="#f1d6b8"/><path d="M23 178l-2.4-7.6h4.8z" fill="#d61f3b"/><path d="M15 34h16v112l-3 14H18l-3-14z" fill="#d61f3b"/><path d="M15 34h5v126h-2l-3-14z" fill="#fff" opacity=".28"/><path d="M27 34h4v112l-3 14h-1z" fill="#16213e" opacity=".28"/><path d="M13 0h20v46H13z" fill="#16213e"/><path d="M33 8h5v44h-5z" fill="#ffc71f"/><path d="M15 128h16v5H15z" fill="#fff" opacity=".7"/></svg>`;
+const PEN = `<svg viewBox="0 0 46 178" xmlns="${NS}"><path d="M23 178l-6-19h12z" fill="#cfd8d4"/><path d="M23 178l-2.4-7.6h4.8z" fill="#c4122f"/><path d="M15 34h16v112l-3 14H18l-3-14z" fill="#c4122f"/><path d="M15 34h5v126h-2l-3-14z" fill="#fff" opacity=".28"/><path d="M27 34h4v112l-3 14h-1z" fill="#10251f" opacity=".28"/><path d="M13 0h20v46H13z" fill="#10251f"/><path d="M33 8h5v44h-5z" fill="#dfe6e3"/><path d="M15 128h16v5H15z" fill="#fff" opacity=".7"/></svg>`;
 
 const el = (name, attrs = {}) => {
   const n = document.createElementNS(NS, name);
@@ -74,21 +74,22 @@ export async function mark(paper, targets, onMark = () => {}) {
   let at = [width + 160, -60];
   for (const [i, { path, no, len }] of tasks.entries()) {
     const from = at, to = path.getPointAtLength(0);
-    await play(i ? 260 : 480, (t) => { const e = ease(t); put(from[0] + (to.x - from[0]) * e, from[1] + (to.y - from[1]) * e - Math.sin(t * 3.14) * 26, 34, 1); });
-    await play(Math.max(420, len * 0.85), (t) => {
+    await play(i ? 170 : 320, (t) => { const e = ease(t); put(from[0] + (to.x - from[0]) * e, from[1] + (to.y - from[1]) * e - Math.sin(t * 3.14) * 26, 34, 1); });
+    await play(Math.max(300, len * 0.55), (t) => {
       const e = ease(t), p = path.getPointAtLength(len * e);
       path.style.strokeDashoffset = len * (1 - e);
       put(p.x, p.y, 34 + (p.x / width - 0.5) * 16);
     });
     if (mine !== run) return;
     const nx = Number(no.getAttribute('x')) + 7, ny = Number(no.getAttribute('y'));
-    await play(150, (t) => put(nx + Math.sin(t * 9) * 4, ny - 20 + t * 20, 40));
+    await play(110, (t) => put(nx + Math.sin(t * 9) * 4, ny - 20 + t * 20, 40));
     no.style.opacity = 1;
     at = [nx, ny];
     onMark(i);
   }
   const rest = [width * 0.5, paper.offsetHeight + 92];
-  await play(620, (t) => { const e = ease(t); put(at[0] + (rest[0] - at[0]) * e, at[1] + (rest[1] - at[1]) * e, 40 + 46 * e); });
+  const narrow = innerWidth <= 900; // no room to lie down beside the bill on a phone
+  await play(480, (t) => { const e = ease(t); put(at[0] + (rest[0] - at[0]) * e, at[1] + (rest[1] - at[1]) * e, 40 + 46 * e, narrow ? 1 - e : 1); });
 }
 
 export function clear(paper) {

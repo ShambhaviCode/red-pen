@@ -123,4 +123,117 @@ export const SAMPLES = {
       fr: 'Bonjour, pouvez-vous vérifier ma réservation ? Deux petits-déjeuners à $18 font $36, mais on m’a facturé $54. Les $105 de frais de destination étaient-ils dans le prix total affiché au départ ? Sinon, merci de les rembourser, avec les taxes sur les deux.',
     },
   },
+  cab: {
+    bill: {
+      shop: 'Marigold Cabs', date: '21 Dec 2026', country: 'IN', currency: 'INR', online: true, kind: 'travel',
+      items: [{ name: 'Airport ride, 38 km', qty: 1, rate: 842, mrp: null, amount: 842 }],
+      charges: [
+        { name: 'Airport toll', percent: null, amount: 115 },
+        { name: 'Convenience fee', percent: null, amount: 20 },
+        { name: 'Advance tip', percent: null, amount: 50 },
+        { name: 'GST', percent: 5, amount: 42.1 },
+      ],
+      subtotal: 842, total: 1069.1,
+    },
+    verdict: {
+      en: 'A tip, before the driver has even turned the key? I clap after the show, not at the ticket window. And a convenience fee. Convenient for whom?',
+      hi: 'गाड़ी चली भी नहीं और tip पहले? मैं तो खेल देखकर ताली बजाती हूँ, टिकट खिड़की पर नहीं। और convenience fee? सुविधा किसकी हुई, ज़रा बताइए!',
+    },
+    say: {
+      en: 'Hi, please check my airport ride. A ₹50 tip was added before the trip. Please refund it, I’d rather decide after the ride. Was the ₹20 convenience fee in the fare I first saw? If not, please refund that too.',
+      hi: 'नमस्ते, कृपया मेरी एयरपोर्ट वाली राइड देखें। सफ़र से पहले ही ₹50 की tip जोड़ दी गई। कृपया उसे वापस करें, tip सफ़र के बाद ही देना ठीक है। क्या ₹20 की convenience fee शुरू में दिखाए गए किराए में थी? अगर नहीं, तो वह भी वापस कर दें।',
+    },
+  },
+  hospital: {
+    bill: {
+      shop: 'Neem Tree Hospital', date: '19 Dec 2026', country: 'IN', currency: 'INR', online: false, kind: 'medical',
+      items: [
+        { name: 'Room, per day', qty: 2, rate: 3500, mrp: null, amount: 7000 },
+        { name: 'Doctor’s visit', qty: 2, rate: 800, mrp: null, amount: 1600 },
+        { name: 'Complete blood count', qty: 1, rate: 450, mrp: null, amount: 450 },
+        { name: 'Complete blood count', qty: 1, rate: 450, mrp: null, amount: 450 },
+        { name: 'Nebuliser mask', qty: 1, rate: 240, mrp: 185, amount: 240 },
+        { name: 'Medicines', qty: null, rate: null, mrp: null, amount: 1260 },
+      ],
+      charges: [{ name: 'Miscellaneous', percent: null, amount: 950 }],
+      subtotal: 11000, total: 11950,
+    },
+    verdict: {
+      en: 'Get well first. Then ask them this. The same blood test is here twice. Was it done twice? And what is ₹950 of miscellaneous? I have never met a miscellaneous I trusted.',
+      hi: 'पहले आप ठीक हो जाइए। फिर इनसे पूछिए, खून की वही जाँच दो बार लिखी है, क्या दो बार हुई थी? और ये ₹950 का miscellaneous क्या है? मुझे इस शब्द पर कभी भरोसा नहीं हुआ।',
+    },
+    say: {
+      en: 'Hello, could you check my bill, please? The complete blood count is listed twice, ₹450 each time. Was it done twice? The nebuliser mask has ₹185 printed on the pack, but I was charged ₹240. And please give me the details of the ₹950 miscellaneous charge.',
+      hi: 'नमस्ते, कृपया मेरा बिल देखें। Complete blood count दो बार लिखा है, हर बार ₹450। क्या यह जाँच दो बार हुई थी? Nebuliser mask के पैकेट पर ₹185 छपा है, पर मुझसे ₹240 लिए गए। और ₹950 के miscellaneous में क्या-क्या है, कृपया बताएँ।',
+    },
+  },
+  phone: {
+    bill: {
+      shop: 'Koel Mobile', date: '18 Dec 2026', country: 'IN', currency: 'INR', online: true, kind: 'subscription',
+      items: [
+        { name: 'Monthly plan, 75 GB', qty: 1, rate: 499, mrp: null, amount: 499 },
+        { name: 'Extra data, 1 GB', qty: 2, rate: 19, mrp: null, amount: 57 },
+      ],
+      charges: [
+        { name: 'Caller tune', percent: null, amount: 49 },
+        { name: 'GST', percent: 18, amount: 108.9 },
+      ],
+      subtotal: 556, total: 713.9,
+    },
+    verdict: {
+      en: 'A caller tune! Do you even know what your phone sings to people? And two data packs at ₹19 are ₹38, not ₹57. I can count. I live on paper.',
+      hi: 'Caller tune! आपको पता भी है कि आपका फ़ोन लोगों को क्या सुनाता है? और ₹19 के दो डेटा पैक ₹38 के होते हैं, ₹57 के नहीं। गिनती मुझे आती है, मैं काग़ज़ पर ही रहती हूँ।',
+    },
+    say: {
+      en: 'Hi, please check my bill. Two data packs at ₹19 come to ₹38, but I was charged ₹57. There’s also a ₹49 caller tune I don’t remember agreeing to. Please stop it and refund both, with the GST on them.',
+      hi: 'नमस्ते, कृपया मेरा बिल देखें। ₹19 के दो डेटा पैक ₹38 के होते हैं, पर मुझसे ₹57 लिए गए। ₹49 की caller tune भी लगी है, जिसके लिए हाँ कहना मुझे याद नहीं। कृपया उसे बंद करें और दोनों के पैसे, उन पर लगे GST के साथ, वापस करें।',
+    },
+  },
+  dinner: {
+    bill: {
+      shop: 'The Copper Ladle', date: '24 Dec 2026', country: 'IN', currency: 'INR', online: false, kind: 'restaurant',
+      items: [
+        { name: 'Chana masala', qty: 1, rate: 320, mrp: null, amount: 320 },
+        { name: 'Aloo gobi', qty: 1, rate: 290, mrp: null, amount: 290 },
+        { name: 'Jeera rice', qty: 2, rate: 180, mrp: null, amount: 360 },
+        { name: 'Tandoori roti', qty: 6, rate: 30, mrp: null, amount: 180 },
+        { name: 'Fresh lime soda', qty: 2, rate: 90, mrp: null, amount: 180 },
+      ],
+      charges: [
+        { name: 'Service charge', percent: 10, amount: 133 },
+        { name: 'CGST', percent: 2.5, amount: 36.58 },
+        { name: 'SGST', percent: 2.5, amount: 36.58 },
+      ],
+      subtotal: 1330, total: 1536.16,
+    },
+    verdict: {
+      en: 'Ten percent for service, and it’s already on the bill. If the chana masala was good, leave a tip. But that is your line to write, not theirs.',
+      hi: 'दस प्रतिशत service charge, और वो भी पहले से बिल में। छोले अच्छे लगे हों तो tip दीजिए, पर वो लाइन आप लिखेंगे, ये लोग नहीं।',
+    },
+    say: {
+      en: 'Excuse me, could you take off the ₹133 service charge, please? Paying it is my choice. Please print the bill again without it, and without the GST on it.',
+      hi: 'सुनिए, कृपया ₹133 का service charge हटा दीजिए। इसे देना मेरी मर्ज़ी है। इसके बिना, और इस पर लगे GST के बिना, बिल दोबारा निकाल दीजिए।',
+    },
+  },
+  shop: {
+    bill: {
+      shop: 'Greenleaf Mart', date: '23 Dec 2026', country: 'IN', currency: 'INR', online: false, kind: 'shopping',
+      items: [
+        { name: 'Basmati rice, 5 kg', qty: 1, rate: 540, mrp: 560, amount: 540 },
+        { name: 'Almond milk, 1 L', qty: 2, rate: 265, mrp: 240, amount: 530 },
+        { name: 'Toor dal, 1 kg', qty: 2, rate: 168, mrp: 175, amount: 336 },
+        { name: 'Dish soap', qty: 1, rate: 99, mrp: 99, amount: 99 },
+      ],
+      charges: [{ name: 'Carry bag', percent: null, amount: 15 }],
+      subtotal: 1505, total: 1520,
+    },
+    verdict: {
+      en: 'The price is printed on the pack. Printed! In ink! I take that personally. ₹240 means ₹240. And ₹15 for a bag to carry it all home in.',
+      hi: 'दाम पैकेट पर छपा है। स्याही से! ये तो मेरे दिल पर लगी। ₹240 मतलब ₹240। और घर ले जाने के थैले के ₹15 अलग?',
+    },
+    say: {
+      en: 'Excuse me, the almond milk has ₹240 printed on the pack, but I was charged ₹265 for each. Was the ₹15 carry bag shown before I chose my things? Please correct the bill.',
+      hi: 'सुनिए, almond milk के पैकेट पर ₹240 छपा है, पर मुझसे हर पैकेट के ₹265 लिए गए। क्या ₹15 के थैले के बारे में सामान चुनने से पहले बताया गया था? कृपया बिल ठीक कर दीजिए।',
+    },
+  },
 };

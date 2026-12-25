@@ -1,6 +1,7 @@
 // A stand-in for the Sarvam API with the documented request and response shapes.
 import { createServer } from 'node:http';
 
+const asked = new Set();
 const BILL = {
   shop: 'Taquería Ficticia', date: '21/12/2026', country: 'MX', currency: 'MXN', online: false, kind: 'restaurant',
   items: [{ name: 'Tacos de nopales', qty: 3, rate: 25, mrp: null, amount: 85 }, { name: 'Agua de jamaica', qty: 2, rate: 30, mrp: null, amount: 60 }],
@@ -30,7 +31,7 @@ export function fakeSarvam(seen = []) {
     if (req.url === '/v2/chat/completions') {
       const system = body.messages[0].content;
       const content = system.startsWith?.('This is a practice call') ? '{"reply":"You are right. I am sending 134.90 back.","refund":true,"tip":"Clear and calm."}'
-        : system.startsWith?.('Translate the interface') ? JSON.stringify(JSON.parse(body.messages[1].content).map((l) => `«${l}»`))
+        : system.startsWith?.('Translate the interface') ? JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(body.messages[1].content)).filter(([, l]) => !/^Forget/.test(l) && !(/^Once/.test(l) && !asked.has(l) && asked.add(l))).map(([n, l]) => [n, /^Lose/.test(l) ? 'x' : `«${l}»`])))
         : system.startsWith?.('You are Red Pen, a talking red pen that marks bills: sharp') ? '<happy>You got back ₹134.90 this month. [LAUGH]'
         : /skipped some/.test(system) ? JSON.stringify({ ...BILL, shop: '', currency: 'INR', total: null })
         : body.model === 'sarvam-105b' && /nothing for you/.test(system) ? '{"items":[]}'

@@ -25,6 +25,19 @@ test('the interface translates to any language, and amounts survive', async () =
   assert.deepEqual((await run('ui', { language: 'sw', lines: ['Copy', 'Plus {0} of tax'] }))[1].lines, ['«Copy»', '«Plus {0} of tax»']);
   assert.equal(last('/v2/chat/completions').body.model, 'gemma4');
 });
+test('a line the model skips is asked for again, and never shifts the others', async () => {
+  const count = () => seen.filter((x) => x.path === '/v2/chat/completions').length, from = count();
+  const lines = ['Go back', 'Once more', 'Forget me', 'Lose {0} here', 'Pay'];
+  assert.deepEqual((await run('ui', { language: 'sw', lines }))[1].lines, ['«Go back»', '«Once more»', null, null, '«Pay»']);
+  assert.equal(count() - from, 2);
+  // Sarvam Translate steps in for Indian languages.
+  assert.deepEqual((await run('ui', { language: 'ta', lines: ['Forget me', 'Pay'] }))[1].lines, ['[ta-IN] Forget me', '«Pay»']);
+});
+test('a long page is translated in groups of 25', async () => {
+  const lines = Array.from({ length: 60 }, (_, i) => `Label ${'abcdefghij'[i % 10]}${'abcdef'[Math.floor(i / 10)]}`), from = seen.length;
+  assert.deepEqual((await run('ui', { language: 'fr', lines }))[1].lines, lines.map((l) => `«${l}»`));
+  assert.deepEqual(seen.slice(from).map((x) => Object.keys(JSON.parse(x.body.messages[1].content)).length), [25, 25, 10]);
+});
 test('a voice is only cloned after its owner reads the consent sentence', async () => {
   assert.ok(agrees(CONSENT) && !agrees('Hello, this is a nice voice') && !agrees(''));
   const form = (size) => { const f = new FormData(); f.set('language', 'ta'); f.set('text', 'வணக்கம்'); f.set('voice', new Blob([new Uint8Array(size)], { type: 'audio/wav' }), 'v.wav'); return f; };

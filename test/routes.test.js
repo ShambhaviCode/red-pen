@@ -121,3 +121,8 @@ test('bad input and a bad key give clear errors, and the key never leaks', async
   assert.match(data.error, /API key/);
   assert.ok(!JSON.stringify(data).includes('wrong-key'));
 });
+test('a rate in a charge name is not printed twice', async () => {
+  const { cleanBill } = await import('../lib/parse.js');
+  const names = (list) => cleanBill({ currency: 'INR', items: [], charges: list.map(([name, percent]) => ({ name, percent, amount: 1 })) }).charges.map((c) => c.name);
+  assert.deepEqual(names([['GST 5%', 5], ['CGST (2.5%)', 2.5], ['VAT @ 20 %', 20], ['Tax 5%', null], ['10% service', 12], ['5%', 5]]), ['GST', 'CGST', 'VAT', 'Tax 5%', '10% service', '5%']);
+});

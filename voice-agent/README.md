@@ -2,7 +2,7 @@
 
 Asha is a [Sarvam Voice Agent](https://docs.sarvam.ai/voice-agents/overview). She plays customer care at the shop on your bill, defends the charge, and gives in once you say the amount and a reason. Then she tells you one thing to do better on the real call.
 
-The app calls her from **Practise a refund > Call Asha**. The server fetches a one-time address for each call (`api/call.js`), so the browser never sees the key.
+The app calls her from **Practise a refund > Call Asha**. The server fetches a one-time address for each call (`routes/call.js`), so the browser never sees the key.
 
 ## Build your own
 

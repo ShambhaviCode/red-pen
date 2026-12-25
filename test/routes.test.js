@@ -38,6 +38,10 @@ test('when Sarvam 105B finds nothing in pasted text, gemma4 has a second look', 
   assert.deepEqual(asked.map((b) => b.model), ['sarvam-105b', 'gemma4']);
   assert.equal(asked[0].response_format.type, 'json_schema');
 });
+test('a shop name or total the model skipped is found in the text', async () => {
+  const [, { bill }] = await run('read', { text: 'Tiffin Rocket, order 24 Dec 2026\nMango sorbet 158\nSubtotal 158. Total INR 171.50\nskipped some' });
+  assert.deepEqual([bill.shop, bill.total], ['Tiffin Rocket', 171.5]);
+});
 test('a spoken line loses any label the model put in front', async () => {
   const { tidy } = await import('../lib/script.js');
   assert.equal(tidy('To speak: Well, look at that.'), 'Well, look at that.');

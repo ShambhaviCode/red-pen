@@ -48,3 +48,8 @@ test('text without prices is not a bill', () => {
   assert.equal(scan('Call 9876543210', 'IN'), null);
   assert.equal(scan('Your OTP is 445566. Table 4', 'IN'), null);
 });
+test('the shop is found on the same line as the date', () => {
+  const shop = (first) => scan(`${first}\nVeg thali 180\nTotal 180`, 'IN').shop;
+  assert.equal(shop('Tiffin Rocket, order 24 Dec 2026, Mumbai'), 'Tiffin Rocket');
+  assert.equal(shop('Order date: 24 Dec 2026'), 'Your bill');
+});

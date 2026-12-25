@@ -32,6 +32,7 @@ export function fakeSarvam(seen = []) {
       const content = system.startsWith?.('This is a practice call') ? '{"reply":"You are right. I am sending 134.90 back.","refund":true,"tip":"Clear and calm."}'
         : system.startsWith?.('Translate the interface') ? JSON.stringify(JSON.parse(body.messages[1].content).map((l) => `«${l}»`))
         : system.startsWith?.('You are Red Pen, a talking red pen that marks bills: sharp') ? '<happy>You got back ₹134.90 this month. [LAUGH]'
+        : /skipped some/.test(system) ? JSON.stringify({ ...BILL, shop: '', currency: 'INR', total: null })
         : body.model === 'sarvam-105b' && /nothing for you/.test(system) ? '{"items":[]}'
         : Array.isArray(system) || system.startsWith('Read this bill') ? '```json\n' + JSON.stringify(BILL) + '\n```'
         : system.startsWith('Translate') ? JSON.stringify(JSON.parse(body.messages[1].content).map((l) => `[t] ${l}`))

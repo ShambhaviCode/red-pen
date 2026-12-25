@@ -5,3 +5,5 @@ node_modules
 .vercel
 .DS_Store
 voice-test/
+sarvam-check.txt
+clip-voice/

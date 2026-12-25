@@ -3,6 +3,8 @@
 import { route, body, text } from '../lib/http.js';
 import { chat, decide, AppError } from '../lib/sarvam.js';
 import { parseJson, cleanBill } from '../lib/parse.js';
+import { scan } from '../public/js/scan.js';
+import { digits, readNumber } from '../public/js/currency.js';
 
 const PROMPT = `Read this bill, receipt, invoice, order summary or checkout screen from any country. Copy exactly what is printed. Never correct a sum, even if it is wrong.
 Reply with JSON only:
@@ -11,6 +13,8 @@ Reply with JSON only:
 "items":[{"name":"","qty":null,"rate":null,"mrp":null,"amount":0}],
 "charges":[{"name":"","percent":null,"amount":0}],
 "subtotal":null,"total":null}
+- "shop" is the name of the shop, restaurant, hotel or app, often in the first line. Always fill it in when it is printed.
+- "total" is the final amount to pay. Always fill it in when it is printed, even if everything is on one line.
 - "online" is true for app orders, e-tickets, web bookings, order emails and checkout screens. False for a bill handed over in person.
 - items: things that were bought. One entry per printed line, repeated lines included. "rate" is the price for one. "mrp" only if a maximum retail price is printed.
 - charges: every tax, tip, delivery, discount or rounding line, every fee (platform, convenience, booking, handling, service, resort, packaging), and every extra such as a donation, insurance, protection or membership. Discounts are negative.
@@ -48,9 +52,21 @@ const ask = async (request) => cleanBill(parseJson(await chat({ temperature: 0, 
 async function readText(pasted) {
   const messages = [{ role: 'user', content: `${PROMPT}\n\nThe bill:\n"""\n${pasted}\n"""` }];
   const first = await ask({ model: 'sarvam-105b', schema: BILL, effort: null, messages }).catch((err) => err);
-  if (first.items?.length) return first;
+  if (first.items?.length) return fill(first, pasted);
   console.error('read', 'sarvam-105b', first instanceof Error ? first.message : 'found no items');
-  return ask({ model: 'gemma4', json: true, messages });
+  return fill(await ask({ model: 'gemma4', json: true, messages }), pasted);
+}
+
+/** A name or total the model skipped is looked up in the text itself, in plain code. */
+function fill(bill, pasted) {
+  if (bill.shop !== 'Your bill' && bill.total !== null) return bill;
+  const seen = scan(pasted, bill.country);
+  if (bill.shop === 'Your bill' && seen?.shop) bill.shop = seen.shop.split(/,\s|\s[-|]\s/)[0].trim() || bill.shop;
+  if (bill.total === null) {
+    const printed = [...pasted.matchAll(/(?<!sub[\s-]?)\btotal\b[^\d\n]{0,12}(\d[\d.,]*\d|\d)/gi)].pop();
+    if (printed) bill.total = readNumber(printed[1], digits(bill.currency));
+  }
+  return bill;
 }
 
 export const POST = route(async (request) => {

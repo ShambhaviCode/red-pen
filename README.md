@@ -61,17 +61,17 @@ Pick one from the language menu. The screens, the explanations and the message t
 
 | Product | Where | Why |
 |---|---|---|
-| Sarvam 105B | `api/read.js`, `api/say.js`, `api/ask.js`, `api/verdict.js`, `api/chat.js` | Reads pasted text, writes the message, plays the support agent, gives the pen its personality |
-| Token Factory (`gemma4`) | `api/read.js`, `api/words.js`, `api/ui.js` | Reads screenshots and photos, and writes in languages outside India |
-| Sarvam Prism | `api/read.js` | Decides what each charge really is, with a probability |
-| Document AI | `api/pdf.js` | Reads PDF invoices |
-| Dictate | `api/dictate.js` | Turns a spoken bill into clean text |
-| Saaras v4 | `api/ask.js`, `api/hear.js`, `api/voicenote.js` | Hears questions and practice calls, and checks the consent sentence |
-| Voice Agents | `api/call.js`, `public/js/call.js` | A spoken practice call with Asha, who defends the charge until you give her the amount and a reason |
-| Content Studio | `api/voicenote.js`, `api/dub.js` | Speaks your message in your own voice, and dubs their voice note into your language |
-| Cowork | `api/mcp.js`, `cowork/` | Lets a Cowork agent check bills with Red Pen |
-| Text to speech | `api/speak.js` | The background reader and every voice: Bulbul v4 Flash, or Sarvam's latest TTS model for voices that act |
-| Sarvam Translate | `api/words.js` | Explains each problem in Indian languages |
+| Sarvam 105B | `routes/read.js`, `routes/say.js`, `routes/ask.js`, `routes/verdict.js`, `routes/chat.js` | Reads pasted text, writes the message, plays the support agent, gives the pen its personality |
+| Token Factory (`gemma4`) | `routes/read.js`, `routes/words.js`, `routes/ui.js` | Reads screenshots and photos, and writes in languages outside India |
+| Sarvam Prism | `routes/read.js` | Decides what each charge really is, with a probability |
+| Document AI | `routes/pdf.js` | Reads PDF invoices |
+| Dictate | `routes/dictate.js` | Turns a spoken bill into clean text |
+| Saaras v4 | `routes/ask.js`, `routes/hear.js`, `routes/voicenote.js` | Hears questions and practice calls, and checks the consent sentence |
+| Voice Agents | `routes/call.js`, `public/js/call.js` | A spoken practice call with Asha, who defends the charge until you give her the amount and a reason |
+| Content Studio | `routes/voicenote.js`, `routes/dub.js` | Speaks your message in your own voice, and dubs their voice note into your language |
+| Cowork | `routes/mcp.js`, `cowork/` | Lets a Cowork agent check bills with Red Pen |
+| Text to speech | `routes/speak.js` | The background reader and every voice: Bulbul v4 Flash, or Sarvam's latest TTS model for voices that act |
+| Sarvam Translate | `routes/words.js` | Explains each problem in Indian languages |
 
 All the AI in Red Pen is Sarvam's. Without a key, the demo uses prepared text and the device's own voice. Exchange rates are plain data from [ExchangeRate-API](https://www.exchangerate-api.com).
 

@@ -9,9 +9,7 @@ const root = fileURLToPath(new URL('./public', import.meta.url));
 const envFile = fileURLToPath(new URL('./.env', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
-const routes = Object.fromEntries(
-  await Promise.all(['health', 'read', 'words', 'say', 'speak', 'ask', 'verdict', 'dictate', 'pdf', 'hear', 'chat', 'ui', 'voicenote', 'rate', 'dub', 'mcp', 'call'].map(async (n) => [`/api/${n}`, await import(`./api/${n}.js`)])),
-);
+const routes = await import('./api/[route].js');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.json': 'application/json' };
 
 async function api(req, res, handler) {
@@ -35,7 +33,7 @@ const server = createServer(async (req, res) => {
   try {
     const { pathname } = new URL(req.url, 'http://local');
     if (pathname.startsWith('/api/')) {
-      const handler = routes[pathname]?.[req.method];
+      const handler = routes[req.method];
       return handler ? await api(req, res, handler) : res.writeHead(404).end();
     }
     const file = normalize(join(root, decodeURIComponent(pathname === '/' ? '/index.html' : pathname)));

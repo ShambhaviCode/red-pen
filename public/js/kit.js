@@ -1,5 +1,5 @@
 // Small shared helpers. env holds what every part of the page needs to know.
-export const env = { live: false, moods: false, lang: 'en', country: 'IN' };
+export const env = { live: false, moods: false, calls: false, lang: 'en', country: 'IN' };
 export const $ = (id) => document.getElementById(id);
 export const still = matchMedia('(prefers-reduced-motion: reduce)');
 export const wait = (ms) => new Promise((r) => setTimeout(r, still.matches ? 0 : ms));

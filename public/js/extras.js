@@ -171,3 +171,42 @@ export function voiceNote(words, lang, share) {
   voice ? make() : ask();
   $('note').showModal();
 }
+
+// ---- Their voice note, in your language -----------------------------------------------------
+const lengthOf = (file) => new Promise((ok) => { const m = document.createElement(file.type.startsWith('video/') ? 'video' : 'audio'), url = URL.createObjectURL(file), end = (n) => { URL.revokeObjectURL(url); ok(n); }; m.preload = 'metadata'; m.onloadedmetadata = () => end(m.duration); m.onerror = () => end(NaN); m.src = url; });
+export function theirReply() {
+  const out = h('div', { 'aria-live': 'polite' }), field = h('input', { type: 'file', accept: 'audio/*,video/*', hidden: true }), pick = h('button', { class: 'plate white', type: 'button', onclick: () => field.click() }, 'Choose the voice note');
+  const show = (...kids) => out.replaceChildren(...kids);
+  field.onchange = async () => {
+    const file = field.files[0];
+    field.value = '';
+    if (!file) return;
+    if (!env.live) return toast('Translating a voice note needs the live app with a Sarvam key.');
+    if (file.size > 4e6) return toast('Keep it under 4 MB. A voice note of two minutes fits.', true);
+    if ((await lengthOf(file)) > 125) return toast('Keep it under two minutes.', true);
+    pick.disabled = true;
+    const bar = h('i'), wait = h('p', {}, 'Sending the clip');
+    show(wait, h('div', { class: 'ink-bar' }, bar));
+    try {
+      const form = new FormData();
+      form.set('clip', file, file.name);
+      form.set('language', env.lang);
+      const { id, language } = await api('dub', form), until = Date.now() + 12 * 6e4;
+      wait.textContent = 'Translating it. This takes a few minutes, and you can keep using the page.';
+      for (let d = {}; !d.done;) {
+        if (Date.now() > until) throw new Error('That is taking too long. Try a shorter clip.');
+        await new Promise((r) => setTimeout(r, globalThis.redpenPoll || 6000));
+        const res = await fetch(`api/dub?id=${encodeURIComponent(id)}`);
+        d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || 'The server did not answer. Try again.');
+        bar.style.setProperty('--w', Math.max(0.03, (d.progress || 0) / 100));
+        if (d.done) {
+          show(h('p', { class: 'fine' }, language === env.lang ? 'Translated by AI and spoken in a standard voice, not theirs.' : 'Sarvam can’t dub into your language yet, so this is in English.'), h('audio', { controls: true, src: d.audio }), d.words ? h('blockquote', { class: 'their-words', lang: language }, d.words) : null);
+          if (document.hidden || !out.isConnected) alertUser('Their voice note is ready.', 'You can listen to it in your language now.');
+        }
+      }
+    } catch (err) { show(h('p', { class: 'bank-out bad' }, err.message)); }
+    pick.disabled = false;
+  };
+  return h('details', { class: 'bank' }, h('summary', {}, 'Hear their voice note in your language'), h('p', { class: 'fine' }, 'Did the shop or landlord send a voice note or a short video you can’t follow? Add it here. It goes to Sarvam to be translated.'), field, pick, out);
+}

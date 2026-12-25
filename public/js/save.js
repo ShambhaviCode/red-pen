@@ -7,6 +7,7 @@ import { digits, readNumber, roundTo } from './currency.js';
 import { convert } from './rates.js';
 import { ratesFrom } from './extras.js';
 import * as spike from './spike.js';
+export { step } from './steps.js';
 
 const real = () => spike.all().filter((b) => !env.live || !b.sample);
 const list = (words) => new Intl.ListFormat('en').format(words);
@@ -14,21 +15,6 @@ export const savedWords = (bills = real()) => { const all = Object.entries(savin
 
 /** Your own currency if you saved in it, otherwise the one you saved in most recently. */
 const mainCurrency = (all) => { const own = currencyOf(env.country); return all[own] ? own : Object.keys(all)[0] || real()[0]?.bill.currency || own; };
-
-/** What to do about one problem while the order can still be changed. */
-export function step(flag, online) {
-  const words = {
-    maths: online ? ['Don’t pay yet. Take it out, add it again, and see if the sum is right.', 'It’s fixed'] : ['Don’t pay yet. Show them the sum.', 'They fixed it'],
-    mrp: ['Ask for the price printed on the pack.', 'They fixed it'],
-    twice: ['Take one out, unless you want two.', 'I took one out'],
-    addon: ['Untick it or remove it from the cart.', 'It’s off'],
-    platform: ['Try the same order on another app, or with the shop directly.', 'I avoided it'],
-    service: ['Ask them to take it off before you pay.', 'It’s off'],
-    bag: ['Say no to the bag.', 'It’s off'],
-    cover: ['Send it back before you touch it.', 'It’s off'],
-  }[flag.kind];
-  return words || ['Ask what it’s for before you pay.', 'It’s off'];
-}
 
 // ---- Two carts ------------------------------------------------------------------------------
 export function compareBox(rival, mine, onPick) {

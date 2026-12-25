@@ -9,8 +9,9 @@ import { confetti } from './card.js';
 import { SAMPLES } from './samples.js';
 import { check, toAsk, taxOnTop } from './check.js';
 import * as spike from './spike.js';
+import { ring, speaks } from './call.js';
 
-let mode = 'pen', level = 'busy', turns = [], busy = false, won = false, stopMic = null, session = 0;
+let mode = 'pen', level = 'busy', turns = [], busy = false, won = false, stopMic = null, session = 0, line = null;
 const LEVELS = { easy: 'Friendly', busy: 'In a rush', stubborn: 'Stubborn' };
 let hooks;
 
@@ -74,6 +75,7 @@ function add(turn) {
 async function send(text, spoken = false) {
   text = text.trim();
   if (!text || busy) return;
+  if (line) return toast('You’re on a call. Say it out loud, or hang up to type.');
   const mine = session;
   busy = true;
   $('chatChips').hidden = true;
@@ -102,7 +104,66 @@ async function send(text, spoken = false) {
   }
 }
 
+// The spoken version of the practice: a call with the Sarvam voice agent.
+const SAYS = { connecting: 'Ringing', connected: 'Asha is picking up', listening: 'Asha is listening', speaking: 'Asha is talking' };
+function callBar() {
+  const bar = $('callBar');
+  bar.hidden = !(mode === 'practice' && env.calls);
+  if (bar.hidden) return bar.replaceChildren();
+  bar.classList.remove('live');
+  const go = h('button', { type: 'button', class: 'plate' }, 'Call Asha');
+  go.onclick = call;
+  bar.replaceChildren(go, h('p', {}, 'A real voice call with a Sarvam agent. Talk, interrupt, push back.'));
+}
+function endCall() { const open = line; line = null; if (open && open !== 'ringing') open.hangUp(); }
+
+async function call() {
+  if (line) return;
+  const mine = ++session, bar = $('callBar'), d = dispute();
+  line = 'ringing';
+  hooks.hush();
+  turns = []; won = false;
+  $('chatLog').replaceChildren();
+  $('chatChips').hidden = true;
+  const says = h('p', { 'aria-live': 'polite' }, SAYS.connecting), mute = h('button', { type: 'button', class: 'plate small', 'aria-pressed': 'false' }, 'Mute me'), end = h('button', { type: 'button', class: 'plate hang' }, 'Hang up');
+  bar.classList.add('live');
+  bar.replaceChildren(h('span', { class: 'wave', html: BARS, 'aria-hidden': 'true' }), says, mute, end);
+  mute.hidden = true;
+  end.onclick = () => { if (line === 'ringing') { session++; line = null; callBar(); begin(); } else endCall(); };
+  try {
+    if (!speaks(env.lang)) toast('Asha speaks English and ten Indian languages, so this call is in English.');
+    const open = await ring({
+      facts: { shop_name: d.bill.shop, amount: money(amount(d), d.bill.currency), problems: d.flags.filter((f) => f.amount > 0 && !f.fine).map((f) => f.ask).join(' '), mood: LEVELS[level].toLowerCase() },
+      lang: speaks(env.lang) ? env.lang : 'en',
+      onState: (state) => { if (mine === session && SAYS[state]) { says.textContent = SAYS[state]; bar.dataset.state = state; } },
+      onLevel: (who, v) => bar.style.setProperty('--loud', v.toFixed(2)),
+      onLine: (who, words) => {
+        if (mine !== session) return;
+        const last = turns.at(-1);
+        if (last?.who === who && last.el) { last.text += ` ${words}`; last.el.querySelector('p').textContent = last.text; $('chatLog').scrollTo({ top: 1e6 }); } else { const turn = { who, text: words }; turn.el = add(turn); }
+      },
+      onEnd: (why) => {
+        line = null;
+        if (mine !== session) return;
+        callBar();
+        toast(why === 'lost' ? 'The call dropped. Try again.' : why === 'long' ? 'Five minutes is up. Real calls are shorter too.' : 'Call ended. Your words are here to read back.');
+      },
+    });
+    if (mine !== session) return open.hangUp();
+    line = open;
+    mute.hidden = false;
+    mute.onclick = () => { const on = mute.getAttribute('aria-pressed') !== 'true'; open.mute(on); mute.setAttribute('aria-pressed', String(on)); mute.textContent = on ? 'Unmute me' : 'Mute me'; };
+  } catch (err) {
+    if (mine !== session) return;
+    line = null;
+    toast(micProblem(err), true);
+    begin();
+  }
+}
+
 async function begin() {
+  endCall();
+  callBar();
   const mine = ++session;
   stopMic?.().catch(() => {});
   stopMic = null;
@@ -149,7 +210,7 @@ export function setupTalk(given) {
   $('chatMic').innerHTML = MIC;
   $('chatMic').onclick = mic;
   $('askPen').onclick = () => openTalk('pen');
-  $('talk').addEventListener('close', () => { session++; hooks.hush(); stopMic?.().catch(() => {}); stopMic = null; });
+  $('talk').addEventListener('close', () => { session++; endCall(); hooks.hush(); stopMic?.().catch(() => {}); stopMic = null; });
 }
 export function openTalk(which) {
   mode = which;

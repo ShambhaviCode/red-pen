@@ -9,7 +9,7 @@ import { $, h, env, api, toast, reveal, still, wait, alertUser, money as inCurre
 import { ALL_COUNTRIES, currencyOf, countryName, ownName, isRtl, INDIAN } from './world.js';
 import { firstPlace, worldPicker } from './worldpick.js';
 import { setLanguage, t } from './i18n.js';
-import { limitLine, watchLimit, budgetBox, lateRefunds, calendar, exportBills, bankBox, payBox, payTo, payWords, showQr, voiceNote, ratesFrom } from './extras.js';
+import { limitLine, watchLimit, budgetBox, lateRefunds, calendar, exportBills, bankBox, payBox, payTo, payWords, showQr, voiceNote, theirReply, ratesFrom } from './extras.js';
 import { limits } from './money.js';
 import { step, compareBox, goalBox, leakBox, savedHead, savedWords } from './save.js';
 import { tear, correct, roll } from './paper.js';
@@ -23,7 +23,7 @@ const dir = (l) => (isRtl(l) ? 'rtl' : 'ltr');
 firstPlace();
 let lang = env.lang, live = false, moods = false;
 const CLONED = ['en', 'as', 'bn', 'gu', 'hi', 'kn', 'ml', 'mr', 'od', 'pa', 'ta', 'te'];
-const ready = fetch('api/health').then((r) => r.json()).then((d) => { env.live = live = Boolean(d.ready); env.moods = moods = Boolean(d.moods); }).catch(() => {});
+const ready = fetch('api/health').then((r) => r.json()).then((d) => { env.live = live = Boolean(d.ready); env.moods = moods = Boolean(d.moods); env.calls = Boolean(d.calls); }).catch(() => {});
 
 // ---- State ----------------------------------------------------------------------------------
 let job = 0;          // goes up whenever a new bill starts, so late answers are dropped
@@ -170,14 +170,14 @@ async function result(mine, redo = false) {
       stageSwitch(redo), versus, h('div', { class: 'stamp' }, 'All good'),
       h('h2', {}, 'The sums are right.'),
       h('p', { class: 'extra' }, 'Nothing here looks out of place. I can’t see the price you were first shown, so check it matches.'),
-      ...[limitLine(now.id, now.bill)].filter(Boolean), verdict('clean'), askBox(), ...(now.stage === 'paid' ? [bankBox(now.bill)] : []), h('div', { class: 'done-wrap' }, doneBox()), now.more, smallPrint());
+      ...[limitLine(now.id, now.bill)].filter(Boolean), verdict('clean'), askBox(), ...(now.stage === 'paid' ? [bankBox(now.bill), theirReply()] : []), h('div', { class: 'done-wrap' }, doneBox()), now.more, smallPrint());
     paintVersus(versus);
     showVersus();
     return;
   }
   const ui = now.ui = { sum: h('div', { class: 'sum' }), head: h('h2'), extra: h('p', { class: 'extra' }), limit: h('div'), fx: h('p', { class: 'extra' }), list: h('ol', { class: 'flags' }), say: h('section', { class: 'say' }), done: h('div', { class: 'done-wrap' }), versus: h('div') };
   ui.verdict = verdict(now.stage === 'paid' ? 'found' : 'before');
-  $('side').replaceChildren(stageSwitch(redo), ui.versus, ui.sum, ui.head, ui.extra, ui.fx, ui.limit, ui.verdict, ui.list, ...(now.stage === 'paid' ? [ui.say, askBox(), bankBox(now.bill), ui.done] : [ui.done, now.more, ui.say, askBox()]), smallPrint());
+  $('side').replaceChildren(stageSwitch(redo), ui.versus, ui.sum, ui.head, ui.extra, ui.fx, ui.limit, ui.verdict, ui.list, ...(now.stage === 'paid' ? [ui.say, askBox(), bankBox(now.bill), theirReply(), ui.done] : [ui.done, now.more, ui.say, askBox()]), smallPrint());
   const line = limitLine(now.id, now.bill);
   if (line) ui.limit.append(line);
   drawFlags(ui.list);

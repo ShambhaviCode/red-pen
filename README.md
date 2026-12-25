@@ -4,7 +4,7 @@
 
 ![Red Pen's front page: a big red pen beside the words Show me the bill](docs/home.jpg)
 
-Built for the Sarvam Year-End Hackathon.
+[Watch the demo](https://youtu.be/SIlVrNl5po8). Built for the Sarvam Year-End Hackathon.
 
 Almost everything is paid online now, and almost nobody reads the bill. Fees show up at checkout. A membership gets added. A sum is wrong. Each one is small, so nobody fights it, and it happens again next week.
 
@@ -46,6 +46,16 @@ Almost everything is paid online now, and almost nobody reads the bill. Fees sho
 
 - All 195 countries plus territories, 97 languages and 167 currencies, each with its own decimals and number format. Switch any of them at any time.
 - Paid in another currency? It shows what the exchange really cost you.
+
+## Indian languages
+
+Pick one from the language menu. The screens, the explanations and the message to support all switch to it.
+
+| | Languages |
+|---|---|
+| Read, write, and speak to it | Hindi, Bangla, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese, Urdu, Nepali, Konkani, Maithili, Sanskrit, Sindhi, Kashmiri, Dogri, Bodo, Manipuri, Santali |
+| Hear bills read aloud, and call Asha | Hindi, Bangla, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia |
+| Send a voice note in your own voice | The ten above, and Assamese |
 
 ## Sarvam products it uses
 

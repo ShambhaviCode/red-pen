@@ -12,6 +12,7 @@ export const BEEP = 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAA
 
 export function fakeSarvam(seen = []) {
   return createServer(async (req, res) => {
+  if (/^\/orgs\/[^/]+\/workspaces\/[^/]+\/apps\/[^/]+\/url/.test(req.url)) return void res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ url: 'ws://localhost:3999/call?token=once', reference_id: 'ref-1' }));
     const chunks = [];
     for await (const c of req) chunks.push(c);
     const raw = Buffer.concat(chunks);
@@ -20,6 +21,11 @@ export function fakeSarvam(seen = []) {
     seen.push({ path: req.url, body, raw: body ? null : raw.toString('latin1'), key: req.headers['api-subscription-key'] });
     const send = (status, data) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
     if (req.url === '/rates') return send(200, { result: 'success', time_next_update_unix: 0, rates: { USD: 1, INR: 85, EUR: 0.9, GBP: 0.8, KES: 130, NZD: 1.7 } });
+    if (req.url.startsWith('/store/')) { // signed storage, which must never see the key
+      if (req.headers['api-subscription-key']) return send(400, {});
+      if (req.method === 'PUT') return res.writeHead(req.headers['x-ms-blob-type'] === 'BlockBlob' ? 201 : 403).end();
+      return req.url.endsWith('.srt') ? res.writeHead(200).end('1\n00:00:00,000 --> 00:00:02,000\nWe will send back 99 rupees\n\n2\n00:00:02,000 --> 00:00:04,000\nwithin five days.\n') : res.writeHead(200, { 'Content-Type': 'audio/mpeg' }).end(Buffer.from(BEEP, 'base64'));
+    }
     if (req.headers['api-subscription-key'] !== 'test-key') return send(403, { error: { message: 'bad key' } });
     if (req.url === '/v2/chat/completions') {
       const system = body.messages[0].content;
@@ -43,6 +49,11 @@ export function fakeSarvam(seen = []) {
     if (req.url === '/doc-ai/v1/job/parse') return send(200, { job_id: 'j1', status: 'pending' });
     if (req.url === '/doc-ai/v1/job/j1/status') return send(200, { status: seen.filter((x) => x.path === req.url).length < 2 ? 'running' : 'completed' });
     if (req.url === '/doc-ai/v1/job/j1/results') return send(200, { documents: [{ pages: [{ blocks: [{ reading_order: 2, text: 'Total 166.75' }, { reading_order: 1, text: '<table><tr><td>Tacos</td><td>85</td></tr></table>' }] }] }] });
+    const here = `http://${req.headers.host}`;
+    if (req.url === '/dubbing/jobs') return send(200, { status: 'success', message: 'ok', data: { job_id: 'dub-1', upload_url: `${here}/store/dub-1`, expires_in_hours: 1 } });
+    if (req.url === '/dubbing/jobs/dub-1/start') return send(200, { status: 'success' });
+    if (req.url === '/dubbing/jobs/dub-1/live-status') { const n = seen.filter((x) => x.path === req.url).length; return send(200, { data: { job_id: 'dub-1', status: n < 2 ? 'in_progress' : 'completed', progress: n < 2 ? 40 : 100 } }); }
+    if (req.url.startsWith('/dubbing/jobs/dub-1/export-status')) return send(200, { data: { exports: [{ export_type: 'audio', status: 'completed', is_stale: false, download_url: `${here}/store/dub.mp3` }, { export_type: 'srt', status: 'completed', is_stale: false, download_url: `${here}/store/dub.srt` }] } });
     return send(404, {});
   });
 }

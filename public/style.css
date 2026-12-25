@@ -50,6 +50,7 @@ body[data-view=counter] .shutter>*{visibility:hidden;transition:visibility 0s 1.
 @keyframes rattle{25%{margin-left:1.5px}75%{margin-left:-1.5px}}
 .painted>:not(h1){position:relative;z-index:3}
 h1{font:400 clamp(60px,min(10.4vw,17vh),190px)/.92 Shrikhand,serif;color:var(--sign);letter-spacing:-.01em;text-shadow:.028em .028em 0 var(--pen),.056em .056em 0 var(--shutter-dark)}
+h1.script{font:700 clamp(46px,min(7.6vw,12.5vh),136px)/1.24 Mukta,"Noto Sans",system-ui,sans-serif;letter-spacing:0;text-wrap:balance;max-width:9em}
 .ring{position:relative;display:inline-block;white-space:nowrap}
 .ring svg{position:absolute;left:-12%;top:-8%;width:126%;height:132%;overflow:visible;fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round}
 .ring path{vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s .55s cubic-bezier(.5,0,.3,1) forwards}
@@ -372,6 +373,7 @@ body[data-view=counter] .ask-pen{width:56px;height:56px;min-height:0;padding:0;j
   body[data-view=home]{overflow:hidden}
   .shutter{align-items:start;padding:26px 22px 112px}.shutter::before{margin:-26px -22px -112px}
   h1{font-size:clamp(50px,18vw,140px)}
+  h1.script{font-size:clamp(40px,13.5vw,100px)}
   .painted{max-width:none}
   .posters{grid-template-columns:1fr 1fr;gap:20px 14px;margin-top:34px;max-width:420px}
   .counter{grid-template-columns:minmax(0,440px);padding-top:calc(var(--sign-h) + 48px);gap:34px}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Red Pen: spend smarter, save more</title>
-<meta name="description" content="Spend smarter and save more. Check bills, set monthly limits, put renewals in your calendar and compare prices.">
+<meta name="description" content="Spend smarter and save more. Plan your payday, check bills, set monthly limits and put renewals in your calendar.">
 <meta name="theme-color" content="#0b3a2f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3a2f'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='8' fill='none' stroke='%23ff5166' stroke-width='3' transform='rotate(-14 16 16)'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -39,6 +39,11 @@
 <link rel="modulepreload" href="js/call.js">
 <link rel="modulepreload" href="js/calc.js">
 <link rel="modulepreload" href="js/sums.js">
+<link rel="modulepreload" href="js/payday.js">
+<link rel="modulepreload" href="js/paydaymaths.js">
+<link rel="modulepreload" href="js/wait.js">
+<link rel="modulepreload" href="js/ics.js">
+<link rel="modulepreload" href="js/mic.js">
 <link rel="modulepreload" href="js/crew.js">
 <link rel="modulepreload" href="js/scan.js">
 <link rel="modulepreload" href="js/guide.js">
@@ -60,7 +65,7 @@
   <div class="painted">
     <div class="hero">
     <h1 data-raw>Pay for <br class="slim">what <br class="wide">you <br class="slim"><span class="ring">chose.<svg viewBox="0 0 300 170" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M236 26C176 2 62 8 24 56c-34 44 6 92 108 98 98 6 160-26 156-74C284 34 196 10 112 20"/></svg></span></h1>
-    <p class="lead">Spend smarter and save more. Check bills, set monthly limits, put renewals in your calendar and compare prices.</p>
+    <p class="lead">Spend smarter and save more. Plan your payday, check bills, set monthly limits and put renewals in your calendar.</p>
     <div class="switch stage" id="stage" role="group" aria-label="Have you paid?"><button type="button" data-stage="before" aria-pressed="true">Not paid yet</button><button type="button" data-stage="paid" aria-pressed="false">Already paid</button></div>
     <p class="rival-note" id="rivalNote" hidden></p>
     <div class="row-buttons">
@@ -70,6 +75,15 @@
     <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
       <p class="proof" id="proof"></p>
     </div>
+    <section class="everyday tools" aria-labelledby="toolsTitle">
+      <header><h2 id="toolsTitle">Save every month</h2><p>Four tools. Your numbers stay on this device.</p></header>
+      <ul>
+        <li><button type="button" id="openPayday"><b>Payday plan</b><span class="trap">Savings go first, then the costly debt, then a buffer</span><span class="worth">Open</span></button></li>
+        <li><button type="button" id="openWait"><b>Wait a day</b><span class="trap">A 24-hour pause before you buy something unplanned</span><span class="worth">Open</span></button></li>
+        <li><button type="button" id="openLimit"><b>Monthly limit</b><span class="trap">One amount for the month, and a warning at 80%</span><span class="worth">Open</span></button></li>
+        <li><button type="button" id="openSums"><b>Calculator</b><span class="trap">Tax, real discounts, EMI, and which pack is cheaper</span><span class="worth">Open</span></button></li>
+      </ul>
+    </section>
     <section class="everyday" aria-labelledby="everydayTitle">
       <header><h2 id="everydayTitle">Where bills hide money</h2><p>Open one and watch it being checked.</p></header>
       <div class="cols" aria-hidden="true"><span>The bill</span><span>What hides in it</span><span>Worth asking about</span></div>
@@ -192,6 +206,16 @@
 <dialog id="spike" class="spike-view">
   <form method="dialog"><button class="plate small">Close</button></form>
   <div id="spikeBody"></div>
+</dialog>
+
+<dialog id="payday" class="spike-view subs-view">
+  <form method="dialog"><button class="plate small">Close</button></form>
+  <div id="paydayBody"></div>
+</dialog>
+
+<dialog id="waitlist" class="spike-view subs-view">
+  <form method="dialog"><button class="plate small">Close</button></form>
+  <div id="waitBody"></div>
 </dialog>
 
 <dialog id="subs" class="spike-view subs-view">

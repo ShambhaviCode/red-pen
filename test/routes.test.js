@@ -121,6 +121,11 @@ test('a spoken question goes through Saaras, and what it heard is answered', asy
   assert.equal(heard.text, 'What is this 15% for?');
   assert.match(last('/speech-to-text').raw, /saaras:v4/);
   assert.match(last('/speech-to-text').raw, /retelling\.wav/);
+  assert.match(last('/speech-to-text').raw, /unknown/);
+  await hear('?lang=ta&live=1');
+  assert.match(last('/speech-to-text').raw, /ta-IN/);
+  await hear('?lang=fr');
+  assert.match(last('/speech-to-text').raw, /unknown/);
   const form = new FormData();
   form.set('language', 'en'); form.set('bill', '{}'); form.set('findings', 'none'); form.set('question', heard.text);
   const [status, data] = await run('ask', form);

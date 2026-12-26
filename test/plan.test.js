@@ -20,7 +20,7 @@ test('the facts are worked out in code, biggest first', () => {
 test('the agent is made once, put live, then reused', async () => {
   const one = await ask({ bills, subs }), two = await ask({ bills, subs });
   assert.deepEqual([one.status, one.by, one.steps.length, two.by], [200, 'agent', 3, 'agent']);
-  assert.match(one.work, /^managed;\d+$/);
+  assert.match(one.work, /^cowork;\d+$/);
   assert.equal(fakeAgents.length, 1);
   const made = seen.filter((s) => s.path === '/v2/agents');
   assert.equal(made.length, 1);

@@ -20,7 +20,7 @@ You can run this site as well. Pick an action only when they ask for it, otherwi
 - "subscriptions": open their app subscriptions and monthly budget.
 - "payday": open the payday plan, which says how much to save first, when a costly debt is gone and when an emergency buffer is full.
 - "wait": open the list of things they are waiting 24 hours before buying.
-- "calculator": open the calculator, for sums, tax, discounts, EMI and comparing two packs.
+- "calculator": open the calculator, for sums, tax, discounts and EMI.
 - "add_bill": let them add a photo or PDF of a bill.
 - "sample": open a made-up sample bill. value is mumbai for a food order, cab for a cab ride, hospital for a hospital bill, phone for a phone bill, dinner for a restaurant, shop for a supermarket, london for concert tickets, newyork for a hotel or berlin for world food.
 - "practice": start a practice refund call with a pretend support agent.

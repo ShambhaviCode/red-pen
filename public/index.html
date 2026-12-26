@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Red Pen: save money on every bill</title>
-<meta name="description" content="Drop in any cart or bill. Red Pen finds what you shouldn’t pay, helps you take it off before you pay, or gets it back after.">
+<title>Red Pen: spend smarter, save more</title>
+<meta name="description" content="Spend smarter and save more. Check bills, set monthly limits, put renewals in your calendar and compare prices.">
 <meta name="theme-color" content="#0b3a2f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3a2f'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='8' fill='none' stroke='%23ff5166' stroke-width='3' transform='rotate(-14 16 16)'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -14,7 +14,6 @@
 <link rel="modulepreload" href="js/check.js">
 <link rel="modulepreload" href="js/currency.js">
 <link rel="modulepreload" href="js/world.js">
-<link rel="modulepreload" href="js/split.js">
 <link rel="modulepreload" href="js/card.js">
 <link rel="modulepreload" href="js/rosette.js">
 <link rel="modulepreload" href="js/samples.js">
@@ -38,6 +37,8 @@
 <link rel="modulepreload" href="js/reader.js">
 <link rel="modulepreload" href="js/talk.js">
 <link rel="modulepreload" href="js/call.js">
+<link rel="modulepreload" href="js/calc.js">
+<link rel="modulepreload" href="js/sums.js">
 <link rel="modulepreload" href="js/crew.js">
 <link rel="modulepreload" href="js/scan.js">
 <link rel="modulepreload" href="js/guide.js">
@@ -49,6 +50,7 @@
   <div class="sign-tools">
     <button class="plate small voice" id="voice" aria-label="The pen’s voice"></button>
     <button class="plate small" id="place" aria-label="Change country and language"></button>
+    <button class="plate small" id="openCalc" aria-label="Calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.500" width="14" height="19" rx="2"/><path d="M8.500 6.500h7M9 12h.01M12 12h.01M15 12h.01M9 16.500h.01M12 16.500h.01M15 16.500h.01"/></svg><b>Calculator</b></button>
     <button class="plate small" id="openSpike" aria-label="My savings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v5M12 17v3M5 21h14M5 7h14v10l-2.3-1.6L14.300 17 12 15.400 9.700 17l-2.400-1.600L5 17z"/></svg><b>My savings</b> <span id="spikeCount" class="num"></span></button>
   </div>
 </header>
@@ -57,8 +59,8 @@
   <div class="backdrop" aria-hidden="true"><div class="rosette" id="rosette"></div></div>
   <div class="painted">
     <div class="hero">
-    <h1 data-raw>Show me<br>the <span class="ring">bill.<svg viewBox="0 0 300 170" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M236 26C176 2 62 8 24 56c-34 44 6 92 108 98 98 6 160-26 156-74C284 34 196 10 112 20"/></svg></span></h1>
-    <p class="lead">Red Pen reads any bill, recalculates every line and questions every fee added on top. Take it off before you pay, or claim it back after.</p>
+    <h1 data-raw>Pay for <br class="slim">what <br class="wide">you <br class="slim"><span class="ring">chose.<svg viewBox="0 0 300 170" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M236 26C176 2 62 8 24 56c-34 44 6 92 108 98 98 6 160-26 156-74C284 34 196 10 112 20"/></svg></span></h1>
+    <p class="lead">Spend smarter and save more. Check bills, set monthly limits, put renewals in your calendar and compare prices.</p>
     <div class="switch stage" id="stage" role="group" aria-label="Have you paid?"><button type="button" data-stage="before" aria-pressed="true">Not paid yet</button><button type="button" data-stage="paid" aria-pressed="false">Already paid</button></div>
     <p class="rival-note" id="rivalNote" hidden></p>
     <div class="row-buttons">

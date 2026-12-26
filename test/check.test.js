@@ -78,3 +78,9 @@ test('an extra printed among the items is still questioned', () => {
   // What you really bought stays where it is.
   for (const [kind, name] of [['subscription', 'Gym membership'], ['other', 'Car insurance'], ['shopping', 'Screen protector']]) assert.equal(cleanBill({ currency: 'INR', kind, items: [{ name, amount: 900 }, { name: 'Towel', amount: 50 }], charges: [], total: 950 }).items.length, 2, name);
 });
+
+test('the family trip on the front page adds up', () => {
+  const { bill } = SAMPLES.flight, { flags } = check(bill);
+  assert.deepEqual(flags.map((f) => f.amount), [2500, 1800, 1400, 1196]);
+  assert.equal(Math.round((bill.total - toAsk(flags) - taxOnTop(flags)) * 100) / 100, 37590);
+});

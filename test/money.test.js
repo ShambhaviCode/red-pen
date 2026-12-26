@@ -85,3 +85,9 @@ test('two carts are compared on what you would really pay', () => {
   assert.equal(compare({ bill: tiffin, price: 10 }, { bill: SAMPLES.berlin.bill, price: 10 }).cheaper, null);
   assert.equal(compare({ bill: tiffin, price: 10 }, { bill: SAMPLES.berlin.bill, price: 10 }).same, false);
 });
+
+test('two carts are compared after the wrong items are fixed', () => {
+  const item = (name, amount, qty = 1) => ({ name, qty, amount }), a = { bill: { shop: 'A', items: [item('Seats', 1800), item('Seats', 1800), item('Bag', 7500, 2)] }, price: 7500, fixed: 4300 }, b = { bill: { shop: 'B', items: [item('Bag', 5000, 2), item('Seats', 1800)] }, price: 7000 };
+  const c = compare(a, b);
+  assert.deepEqual([c.a.items, c.a.extras, c.b.extras, c.cheaper, c.diff, c.same], [6800, 700, 200, 'b', 500, true]);
+});

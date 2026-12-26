@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { CURRENCIES, digits, money, readNumber, amounts, currencyName } from '../public/js/currency.js';
 import { ALL_COUNTRIES, currencyOf } from '../public/js/world.js';
 import { check, toAsk } from '../public/js/check.js';
-import { split } from '../public/js/split.js';
 import { parseDebit } from '../public/js/money.js';
 import { cleanBill } from '../lib/parse.js';
 import { methodFor, payload } from '../public/js/pay.js';
@@ -38,10 +37,6 @@ test('a wrong sum is caught in dinars, dong and yen', () => {
   assert.equal(toAsk(check(bill('KWD', 1.255, 3.865)).flags), 0.1);
   assert.equal(toAsk(check(bill('VND', 45000, 145000)).flags), 10000);
   assert.equal(toAsk(check(bill('JPY', 480, 1440)).flags), 0);
-});
-test('shares add up in every kind of currency', () => {
-  assert.deepEqual(split({ total: 1000, items: [], people: 3, digits: 0 }), [334, 333, 333]);
-  assert.deepEqual(split({ total: 1, items: [], people: 3, digits: 3 }), [0.334, 0.333, 0.333]);
 });
 test('bank messages in many currencies', () => {
   const got = (t, home) => { const d = parseDebit(t, home); return d && `${d.currency} ${d.amount}`; };

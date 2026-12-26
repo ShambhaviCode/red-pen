@@ -126,3 +126,20 @@ test('a rate in a charge name is not printed twice', async () => {
   const names = (list) => cleanBill({ currency: 'INR', items: [], charges: list.map(([name, percent]) => ({ name, percent, amount: 1 })) }).charges.map((c) => c.name);
   assert.deepEqual(names([['GST 5%', 5], ['CGST (2.5%)', 2.5], ['VAT @ 20 %', 20], ['Tax 5%', null], ['10% service', 12], ['5%', 5]]), ['GST', 'CGST', 'VAT', 'Tax 5%', '10% service', '5%']);
 });
+test('a spoken payday becomes numbers, and silence is an honest no', async () => {
+  assert.deepEqual((await run('payday', { text: 'I earn 85,000, rent and bills are 42,000, and I owe 40,000 at 42%' }))[1].numbers, { income: 85000, must: 42000, share: 0, saved: 0, owed: 40000, rate: 42, day: 0 });
+  assert.equal(last('/v2/chat/completions').body.model, 'sarvam-105b');
+  assert.equal((await run('payday', { text: 'nothing really' }))[0], 422);
+  assert.equal((await run('payday', {}))[0], 400);
+});
+test('the payday numbers are added by code, and one that nobody said is thrown out', async () => {
+  // The first model says 27,000 is owed. Nobody said that, so the second one is asked.
+  assert.deepEqual((await run('payday', { text: 'मेरी सैलरी 60 हज़ार है, 5 तारीख को। किराया 18000 और राशन 9000। कार्ड पर 25000 बाकी है।' }))[1].numbers, { income: 60000, must: 27000, share: 0, saved: 0, owed: 25000, rate: 0, day: 5 });
+  const { fromWords, saidNumbers } = await import('../routes/payday.js');
+  assert.deepEqual(fromWords({ income: 120000, must: [35000, 12000], owed: 300000, rate: 3.5, rate_every: 'month' }, 'Salary 1.2 lakh, rent 35k, fees 12k, loan 3 lakh at 3.5% a month').numbers, { income: 120000, must: 47000, share: 0, saved: 0, owed: 300000, rate: 42, day: 0 });
+  assert.ok(saidNumbers('₹१८,००० और ৯০০০').has(18000) && saidNumbers('৯০০০').has(9000) && saidNumbers('௧௨').has(12));
+  assert.equal(saidNumbers('sixty thousand'), null);
+});
+test('something you want to buy is read as one thing, not a subscription', async () => {
+  assert.deepEqual((await run('subs', { text: 'I saw some headphones for 24,990', once: true }))[1].subs.map((x) => [x.name, x.amount]), [['Headphones', 24990]]);
+});

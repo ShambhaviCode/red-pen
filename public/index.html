@@ -49,6 +49,8 @@
 <link rel="modulepreload" href="js/crew.js">
 <link rel="modulepreload" href="js/scan.js">
 <link rel="modulepreload" href="js/guide.js">
+<link rel="modulepreload" href="js/story.js">
+<link rel="modulepreload" href="js/papers.js">
 </head>
 <body data-view="home">
 
@@ -75,35 +77,19 @@
       <button class="plate white" id="pasteText">Paste the text</button>
     </div>
     <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
-      <p class="proof" id="proof"></p>
+      <nav class="quick" aria-label="Tools"><button type="button" data-for="openPayday">Payday plan</button><button type="button" data-for="openWait">Wait a day</button><button type="button" data-for="openLimit">Monthly limit</button><button type="button" data-for="openSubs">Subscriptions</button></nav>
     </div>
-    <section class="everyday tools" aria-labelledby="toolsTitle">
-      <header><h2 id="toolsTitle">Save every month</h2><p>Four tools. Your numbers stay on this device.</p></header>
-      <ul>
-        <li><button type="button" id="openPayday"><b>Payday plan</b><span class="trap">Savings go first, then the costly debt, then a buffer</span><span class="worth">Open</span></button></li>
-        <li><button type="button" id="openWait"><b>Wait a day</b><span class="trap">A 24-hour pause before you buy something unplanned</span><span class="worth">Open</span></button></li>
-        <li><button type="button" id="openLimit"><b>Monthly limit</b><span class="trap">One amount for the month, and a warning at 80%</span><span class="worth">Open</span></button></li>
-        <li><button type="button" id="openSums"><b>Calculator</b><span class="trap">Everyday sums, tax, real discounts and EMI</span><span class="worth">Open</span></button></li>
-      </ul>
+    <section class="story wide-band" id="story" aria-labelledby="storyTitle"></section>
+    <section class="bills tools wide-band" id="tools" aria-labelledby="toolsTitle">
+      <header><h2 id="toolsTitle">Save every month</h2><p>One good catch is nice. These four keep it going, and your numbers stay on this device.</p></header>
+      <ul id="toolList"></ul>
     </section>
-    <section class="everyday" aria-labelledby="everydayTitle">
-      <header><h2 id="everydayTitle">Where bills hide money</h2><p>Open one and watch it being checked.</p></header>
-      <div class="cols" aria-hidden="true"><span>The bill</span><span>What hides in it</span><span>Worth asking about</span></div>
+    <section class="bills wide-band" id="bills" aria-labelledby="everydayTitle">
+      <header><h2 id="everydayTitle">Where bills hide money</h2><p>These are made-up bills with real tricks. Open one and watch it being checked.</p></header>
       <ul id="everyday"></ul>
-      <p class="and">Rent, repairs, school, gym and courier bills work too, in any currency. Add a photo and see.</p>
-    </section>
-    <section class="how apps-pitch" aria-labelledby="subsTitle">
-      <h2 id="subsTitle">Subscriptions and budget</h2>
-      <p id="subsPitch"></p>
-      <p>Say them out loud, type them or add a screenshot of your app store’s list. Red Pen works out the yearly cost, reminds you two days before each renewal, writes the cancel message, and holds everything against one monthly budget.</p>
-      <button class="plate white" id="openSubs">Check my subscriptions</button>
     </section>
     <section class="how" aria-labelledby="howTitle">
-      <h2 id="howTitle">How it saves you money</h2>
-      <div class="worked">
-        <dl id="worked"></dl>
-        <div><h3>One family trip, corrected</h3><p id="yearly"></p><button class="plate white" id="openWorked">Open this bill</button></div>
-      </div>
+      <h2 id="howTitle">What happens to your bill</h2>
       <ol class="steps">
         <li><b>Reads it</b><p>A photo, PDF, pasted text or your voice becomes a list of items, fees and taxes.</p><small data-raw>Token Factory, Document AI, Saaras</small></li>
         <li><b>Recalculates it</b><p>Quantity times price, percentages, tax on wrong amounts, repeated lines, the price printed on the pack. This is plain code, so the sums are never an AI’s guess.</p><small>Plain code</small></li>
@@ -111,7 +97,12 @@
         <li><b>Gets it off the bill</b><p>Before you pay, it tells you what to untick. After you’ve paid, it writes the refund message in your language and reads it out loud.</p><small data-raw>Sarvam 105B, Sarvam Translate, Bulbul</small></li>
         <li><b>Stops the next one</b><p>It adds up your fees over time, spots charges that repeat, and warns you when an order would break your monthly limit.</p><small>Saved in this browser only</small></li>
       </ol>
-      <p class="and">Free, with nothing to install and no account.</p>
+    </section>
+    <section class="finale wide-band" id="finale" aria-labelledby="finaleTitle">
+      <h2 id="finaleTitle">Your turn.</h2>
+      <p>Open the last thing you paid for, or the one you’re about to. We’ll go through it together.</p>
+      <button class="plate big add" type="button" id="shootLast"><span><b>Add a bill</b> <small>Photo, screenshot or PDF</small></span></button>
+      <small>Free, with nothing to install and no account.</small>
     </section>
   </div>
   <svg class="ink" id="inkLayer" aria-hidden="true"></svg>

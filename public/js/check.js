@@ -35,6 +35,8 @@ const RULES = {
     service: { title: 'Service charged on top', why: 'In France, menu prices already include service and tax.', rule: 'French consumer authority (DGCCRF)', url: 'https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/restaurants-droits-et-obligations-des-professionnels' },
   },
 };
+/** The rules of one country in words, for the chat. */
+export const rulesIn = (country) => Object.values(RULES[country] || {}).map(({ title, why, rule }) => ({ about: title, what: why, rule }));
 
 const EU = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' ');
 function ruleFor(bill, type) {

@@ -18,8 +18,8 @@ export const subscriptions = () => real();
 
 // Made-up apps, for a look around.
 const EXAMPLE = [
-  { name: 'Flixtra', amount: 649, every: 'month', next: day(2) }, { name: 'FitKlub', amount: 399, every: 'month', next: day(6), cut: true }, { name: 'Tunewell Music', amount: 119, every: 'month', next: day(11) },
-  { name: 'Readmore News', amount: 149, every: 'month', next: day(19), cut: true }, { name: 'CloudBox 100 GB', amount: 1300, every: 'year', next: day(74) },
+  { name: 'ThinkPal AI Plus', amount: 1999, every: 'month', next: day(2) }, { name: 'WriteWell AI', amount: 1699, every: 'month', next: day(5), cut: true }, { name: 'FitKlub Gym', amount: 2499, every: 'month', next: day(6), cut: true },
+  { name: 'Flixtra Family', amount: 1099, every: 'month', next: day(11) }, { name: 'CloudBox 2 TB', amount: 7800, every: 'year', next: day(74) },
 ];
 export const exampleSubs = () => EXAMPLE.map((s) => ({ currency: 'INR', ...s }));
 
@@ -87,7 +87,7 @@ function budget(cur, month) {
 
 let stop = null;
 function adder() {
-  const field = h('input', { type: 'text', maxlength: 600, autocomplete: 'off', placeholder: 'Music 119 a month, cloud 1,300 a year', 'aria-label': 'Your subscriptions' }), file = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  const field = h('input', { type: 'text', maxlength: 600, autocomplete: 'off', placeholder: 'AI app 1,999 a month, cloud 7,800 a year', 'aria-label': 'Your subscriptions' }), file = h('input', { type: 'file', accept: 'image/*', hidden: true });
   const go = h('button', { class: 'plate' }, 'Add'), mic = h('button', { class: 'mic', type: 'button', 'aria-label': 'Say them instead', 'aria-pressed': 'false', html: MIC }), shot = h('button', { class: 'quiet', type: 'button', onclick: () => file.click() }, 'Add a screenshot of my app store’s list');
   const home = currencyOf(env.country);
   const send = async (what) => {

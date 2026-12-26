@@ -87,7 +87,7 @@ export function planBox(subs) {
     go.disabled = true;
     box.replaceChildren(h('p', { class: 'fine' }, 'The agent is going through the bills. This takes a few seconds.'));
     try {
-      const bills = mine ? own.slice(0, 40) : ['phone', 'mumbai', 'shop'].map((k) => ({ bill: SAMPLES[k].bill, at: Date.now() }));
+      const bills = mine ? own.slice(0, 40) : ['flight', 'hospital', 'dinner'].map((k) => ({ bill: SAMPLES[k].bill, at: Date.now() }));
       plan = await api('plan', { bills: bills.map(({ bill, at, saved, gone }) => ({ bill, at, saved, gone })), subs: mine ? subs : exampleSubs() });
     } catch (err) { toast(err.message, true); }
     show(); name();

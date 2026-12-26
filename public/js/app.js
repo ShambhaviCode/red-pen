@@ -38,6 +38,8 @@ let job = 0;          // goes up whenever a new bill starts, so late answers are
 let now = null;       // { id, bill, sample, photo, flags, extraTax, words: {}, says: {} }
 let stopMic = null;
 let stage = 'before';  // before: not paid yet, so things can still be taken off. paid: get it back.
+// What was taken off the items themselves, apart from fees.
+const fixedItems = () => ticked().filter((f) => f.ref.startsWith('item')).reduce((n, f) => n + f.amount, 0);
 let rival = null;      // the first of two carts being compared
 let bigPen = null;
 
@@ -217,7 +219,7 @@ const price = () => cents((now.bill.total ?? now.itemsTotal) - (now.stage === 'b
 
 function paintVersus(box) {
   const show = rival && rival.id !== now.id;
-  box.replaceChildren(show ? compareBox(rival, { id: now.id, bill: now.bill, sample: now.sample, price: price() }, (won, diff) => {
+  box.replaceChildren(show ? compareBox(rival, { id: now.id, bill: now.bill, sample: now.sample, price: price(), fixed: fixedItems() }, (won, diff) => {
     const mine = won.id === now.id;
     spike.put({ id: won.id, at: Date.now(), bill: won.bill, sample: won.sample, saved: mine ? kept() : won.kept, how: 'kept', gone: mine ? ticked().map((f) => f.ref) : won.gone, better: diff, stage: 'before' });
     rival = null;
@@ -233,7 +235,7 @@ const showVersus = () => { if (rival && rival.id !== now.id && innerWidth <= 900
 
 /** Remembers this cart, then asks for the same order from somewhere else. */
 function findRival() {
-  rival = { id: now.id, bill: now.bill, sample: now.sample, price: price(), kept: kept(), gone: ticked().map((f) => f.ref) };
+  rival = { id: now.id, bill: now.bill, sample: now.sample, price: price(), fixed: fixedItems(), kept: kept(), gone: ticked().map((f) => f.ref) };
   const other = SAMPLES[now.sample]?.rival;
   if (other && !now.changed) return start({ id: `sample-${other}`, sample: other, bill: structuredClone(SAMPLES[other].bill), stage: 'before' });
   goHome();

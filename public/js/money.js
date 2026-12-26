@@ -67,8 +67,8 @@ export function leaks(bills) {
 
 /** Two carts side by side. price is what you would really pay in each. */
 export function compare(a, b) {
-  const list = (x) => x.bill.items.map((i) => `${i.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} ${i.qty || 1}`).sort().join('|');
-  const side = (x) => { const items = r2(x.bill.items.reduce((n, i) => n + i.amount, 0)); return { shop: x.bill.shop, items, extras: r2(x.price - items), price: x.price }; };
+  const list = (x) => [...new Set(x.bill.items.map((i) => `${i.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} ${i.qty || 1}`))].sort().join('|'); // a line listed twice is one item
+  const side = (x) => { const items = r2(x.bill.items.reduce((n, i) => n + i.amount, 0) - (x.fixed || 0)); return { shop: x.bill.shop, items, extras: r2(x.price - items), price: x.price }; };
   const diff = r2(a.price - b.price);
   return { a: side(a), b: side(b), diff: Math.abs(diff), cheaper: diff > 0 ? 'b' : diff < 0 ? 'a' : null, same: list(a) === list(b) };
 }

@@ -1,5 +1,50 @@
 // Made-up orders from made-up companies, so anyone can try Red Pen without a bill to hand.
 export const SAMPLES = {
+  // A family trip, and the same flights on another booking site.
+  flight: {
+    rival: 'flight2',
+    bill: {
+      shop: 'Kite & Cloud Travel', date: '24 Dec 2026', country: 'IN', currency: 'INR', online: true, kind: 'travel',
+      items: [
+        { name: 'Delhi to Goa, per person', qty: 4, rate: 6850, mrp: null, amount: 27400 },
+        { name: 'Extra bag, 5 kg', qty: 2, rate: 2500, mrp: null, amount: 7500 },
+        { name: 'Seats together', qty: 4, rate: 450, mrp: null, amount: 1800 },
+        { name: 'Seats together', qty: 4, rate: 450, mrp: null, amount: 1800 },
+        { name: 'Vegan meals', qty: 4, rate: 400, mrp: null, amount: 1600 },
+      ],
+      charges: [
+        { name: 'Convenience fee', percent: null, amount: 1400 },
+        { name: 'Travel insurance', percent: null, amount: 1196 },
+        { name: 'GST', percent: 5, amount: 2134.8 },
+      ],
+      subtotal: 40100, total: 44830.8,
+    },
+    verdict: {
+      en: 'Two bags, for the price of three. Four seats, twice. How many of you are sitting? And insurance you never asked for.',
+      hi: 'दो बैग और तीन के पैसे! चार सीटें, वो भी दो बार। बैठने वाले कितने हैं? और insurance, जो किसी ने माँगा ही नहीं।',
+    },
+    say: {
+      en: 'Hi, please check my booking. Two extra bags at ₹2,500 come to ₹5,000, but I was charged ₹7,500. The ₹1,800 for seats is on there twice. I didn’t choose the ₹1,196 travel insurance, and the ₹1,400 convenience fee only showed up at the end. Please refund these, with the GST on them.',
+      hi: 'नमस्ते, कृपया मेरी बुकिंग देखें। ₹2,500 के दो एक्स्ट्रा बैग ₹5,000 के होते हैं, पर मुझसे ₹7,500 लिए गए। सीटों के ₹1,800 दो बार लगे हैं। ₹1,196 का travel insurance मैंने नहीं चुना था, और ₹1,400 की convenience fee आखिर में दिखी। कृपया ये पैसे, इन पर लगे GST के साथ, वापस कर दें।',
+      es: 'Hola, ¿pueden revisar mi reserva? Dos maletas extra a ₹2,500 son ₹5,000, pero me cobraron ₹7,500. Los ₹1,800 de los asientos aparecen dos veces. No elegí el seguro de viaje de ₹1,196, y la tarifa de ₹1,400 solo apareció al final. Devuélvanme todo eso, por favor, junto con el GST correspondiente.',
+      fr: 'Bonjour, pouvez-vous vérifier ma réservation ? Deux bagages en plus à ₹2,500 font ₹5,000, mais on m’a facturé ₹7,500. Les ₹1,800 de sièges apparaissent deux fois. Je n’ai pas choisi l’assurance voyage à ₹1,196, et les ₹1,400 de frais ne sont apparus qu’à la fin. Merci de me rembourser tout cela, avec la GST correspondante.',
+    },
+  },
+  flight2: {
+    bill: {
+      shop: 'Hop Skip Fly', date: '24 Dec 2026', country: 'IN', currency: 'INR', online: true, kind: 'travel',
+      items: [
+        { name: 'Delhi to Goa, per person', qty: 4, rate: 6450, mrp: null, amount: 25800 },
+        { name: 'Extra bag, 5 kg', qty: 2, rate: 2500, mrp: null, amount: 5000 },
+        { name: 'Seats together', qty: 4, rate: 450, mrp: null, amount: 1800 },
+        { name: 'Vegan meals', qty: 4, rate: 400, mrp: null, amount: 1600 },
+      ],
+      charges: [{ name: 'GST', percent: 5, amount: 1710 }],
+      subtotal: 34200, total: 35910,
+    },
+    verdict: { en: 'Same flight, same seats, no surprises at the end. I like this one.', hi: 'वही फ़्लाइट, वही सीटें, आखिर में कोई सरप्राइज़ नहीं। यह वाला मुझे पसंद है।' },
+    say: { en: 'Hi, thank you, everything on this booking looks right.', hi: 'नमस्ते, धन्यवाद, इस बुकिंग में सब ठीक है।' },
+  },
   // The same food on a second app, to show the comparison.
   mumbai2: {
     bill: {

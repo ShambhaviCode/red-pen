@@ -1,10 +1,9 @@
 // A plan for next month. Plain code works out what the bills and subscriptions add up to. An agent on Sarvam then picks
-// the three things worth doing first and says why. Nothing it writes is shown unless every number in it came from the facts.
+// the three things worth doing first and says why, in English; the page translates it like everything else. Nothing it writes is shown unless every number in it came from the facts.
 import { route, body } from '../lib/http.js';
 import { AppError } from '../lib/sarvam.js';
 import { askAgent, PLANNER } from '../lib/agents.js';
 import { parseJson, cleanBill } from '../lib/parse.js';
-import { NAMES, code } from '../lib/languages.js';
 import { check, toAsk, taxOnTop } from '../public/js/check.js';
 import { leaks } from '../public/js/money.js';
 import { money, roundTo, digits } from '../public/js/currency.js';
@@ -19,7 +18,7 @@ export function factsFrom(rawBills, rawSubs) {
   for (const { bill, saved } of bills) {
     if (saved > 0) continue;
     const { flags } = check(bill, (n) => money(n, bill.currency)), sum = roundTo(toAsk(flags) + taxOnTop(flags), digits(bill.currency)), open = flags.filter((f) => f.amount > 0);
-    if (sum > 0) facts.push({ size: sum, currency: bill.currency, text: `${bill.shop} bill: ${money(sum, bill.currency)} is still worth asking about. ${open.map((f) => f.title).join('. ')}.`, do: `Ask ${bill.shop} for ${money(sum, bill.currency)} back.`, why: `${open.map((f) => f.title).join('. ')}.` });
+    if (sum > 0) facts.push({ size: sum, currency: bill.currency, text: `${bill.shop} bill: it has ${money(sum, bill.currency)} that is worth asking them to take off or pay back. What is wrong: ${open.map((f) => f.title).join('. ')}.`, do: `Ask ${bill.shop} for ${money(sum, bill.currency)} back.`, why: `${open.map((f) => f.title).join('. ')}.` });
   }
   for (const l of leaks(bills).filter((x) => x.times > 1).slice(0, 6)) facts.push({ size: l.yearly || l.sum, currency: l.currency, text: `${l.name}: paid ${l.times} times, ${money(l.sum, l.currency)} so far.${l.yearly ? ` At this pace it is ${money(l.yearly, l.currency)} a year.` : ''} A way to stop it: ${l.tip}`, do: l.tip, why: `${l.name} has cost ${money(l.sum, l.currency)} so far.` });
   const list = Array.isArray(rawSubs) ? rawSubs : [];
@@ -38,11 +37,11 @@ export function honest(steps, facts) {
 }
 
 export const POST = route(async (request) => {
-  const input = await body(request, 400_000), lang = code(input.language), facts = factsFrom(input.bills, input.subs);
+  const input = await body(request, 400_000), facts = factsFrom(input.bills, input.subs);
   if (!facts.length) throw new AppError(422, 'Check a bill or add a subscription first, and I’ll have something to plan with.');
   let steps = [], trouble;
-  try { steps = honest(parseJson(await askAgent(PLANNER, `Language: ${NAMES[lang]}\n\nFacts:\n${facts.map((f, i) => `${i + 1}. ${f.text}`).join('\n')}`))?.steps, facts); } catch (err) { trouble = err.upstream || err.status || 500; }
-  if (steps.length) return { steps, by: 'agent', language: lang };
+  try { steps = honest(parseJson(await askAgent(PLANNER, `Facts:\n${facts.map((f, i) => `${i + 1}. ${f.text}`).join('\n')}`))?.steps, facts); } catch (err) { trouble = err.upstream || err.status || 500; }
+  if (steps.length) return { steps, by: 'agent' };
   // No answer, or one that can't be trusted: the same facts, in Red Pen's own words.
-  return { steps: facts.slice(0, 3).map(({ do: d, why }) => ({ do: d, why })), by: 'code', language: 'en', trouble };
+  return { steps: facts.slice(0, 3).map(({ do: d, why }) => ({ do: d, why })), by: 'code', trouble };
 });

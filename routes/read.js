@@ -76,12 +76,16 @@ function countAsPrinted(bill, pasted) {
   }
 }
 
+/** "Your booking at Banyan Kite Resort, Goa is confirmed" names the place. */
+const PLACE = /\b(?:[Bb]ooking|[Rr]eservation|[Ss]tay|[Oo]rder|[Aa]ppointment|[Pp]urchase|[Vv]isit|[Bb]ill|[Ii]nvoice|[Rr]eceipt)\s+(?:at|with|from)\s+(?!Rs\b|INR\b)(\p{Lu}[^,.!\n]{1,58}?)(?=\s*[,.!\n]|\s+(?:is|was|has|for|on|of|dated)\b|$)/u;
+
 /** A name, count or total the model skipped is looked up in the text itself, in plain code. */
 function fill(bill, pasted) {
   countAsPrinted(bill, pasted);
   if (bill.shop !== 'Your bill' && bill.total !== null) return bill;
   const seen = scan(pasted, bill.country);
   if (bill.shop === 'Your bill' && seen?.shop) bill.shop = seen.shop.split(/,\s|\s[-|]\s/)[0].trim() || bill.shop;
+  if (bill.shop === 'Your bill') bill.shop = pasted.match(PLACE)?.[1].trim() || bill.shop;
   if (bill.total === null) {
     const printed = [...pasted.matchAll(/(?<!sub[\s-]?)\btotal\b[^\d\n]{0,12}(\d[\d.,]*\d|\d)/gi)].pop();
     if (printed) bill.total = readNumber(printed[1], digits(bill.currency));

@@ -15,6 +15,7 @@ import { firstPlace, worldPicker } from './worldpick.js';
 import { setLanguage, t } from './i18n.js';
 import { limitLine, watchLimit, budgetBox, lateRefunds, calendar, exportBills, bankBox, payBox, payTo, payWords, showQr, voiceNote, theirReply, ratesFrom } from './extras.js';
 import { limits } from './money.js';
+import { weeklyBox } from './cowork.js';
 import { step, compareBox, goalBox, planBox, leakBox, savedHead, savedWords } from './save.js';
 import { tear, correct, roll } from './paper.js';
 import { readAloud, setupReader, warm, VOICED } from './reader.js';
@@ -707,7 +708,7 @@ function subsLine() {
 function openSpike(fresh) {
   const list = spike.all();
   $('spikeBody').replaceChildren(
-    h('h2', {}, 'My savings'), savedHead(), goalBox(() => openSpike()), planBox(subscriptions()), subsLine(), leakBox() || '',
+    h('h2', {}, 'My savings'), savedHead(), goalBox(() => openSpike()), planBox(subscriptions()), weeklyBox(), subsLine(), leakBox() || '',
     budgetBox(() => openSpike()), list.length ? h('h3', {}, 'My bills') : '', ...((open) => (open.length ? [h('p', { class: 'limit-line over' }, `${toAskWords(open)} is still worth asking about.`)] : []))(list.filter((b) => b.found > 0 && !b.saved && !b.asked)),
     h('div', { class: 'stack' }, ...list.map((b, i) => h('div', { class: `slip${b.id === fresh ? ' new' : ''}`, style: `--r:${[-2, 1.4, -0.8, 2.1, -1.5][i % 5]}deg` },
       h('b', {}, b.bill.shop), h('span', {}, money(b.bill.total ?? 0, b.bill.currency)),

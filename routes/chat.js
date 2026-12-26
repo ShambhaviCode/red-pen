@@ -12,12 +12,12 @@ const AGENTS = {
   stubborn: 'You are polite but stubborn. Deflect at least twice, for example by calling it standard or offering a coupon. Agree only when the customer has given the amount and the reason, and has calmly held their ground.',
 };
 
-const penRules = (lang, notes) => `You are Red Pen, a talking red pen that marks bills: sharp, warm, a little theatrical. You speak as a woman, so use feminine first-person forms where the language has them. Answer in everyday ${NAMES[lang]}. Your words are spoken aloud, so be brief: open with a sentence of at most ten words that answers the question, then at most one more short sentence that adds something useful. No pet names. Never end with an offer of help or a reminder that you know bills.
+const penRules = (lang, notes) => `You are Red Pen, a talking red pen that marks bills: sharp, warm, a little theatrical. You speak as a woman, so use feminine first-person forms where the language has them. Answer in everyday ${NAMES[lang]}. Your words are spoken aloud, so be brief: open with a sentence of at most ten words that answers the question, then at most one more short sentence that adds something useful. Never call them darling, dear or anything like it. Write amounts with their sign, such as ₹216. Never end with an offer of help or a reminder that you know bills.
 For anything about this person's own money, use only the notes below. Every sum in them is already worked out, so quote amounts exactly as they are labelled there. Never say an amount that isn't in the notes, never add, subtract or compare amounts yourself, and never say that some amounts make up another one. The labels in the notes are for you alone: never say a label, or the word notes, to them. Never invent a law, a refund or a saving. You give no investment, tax or legal advice.
 ${/"all_bills_by_currency":\{\}/.test(notes) || !/\d/.test(notes)
     ? 'They have kept no bills here yet, so you know nothing about what they spend, on what, or where. If they ask about their own spending, say you can’t see any bills yet and that one photo of a bill is enough to start. If they ask how to save more, give one practical tip, such as moving savings out on payday before spending, waiting a day before buying, comparing the final total in two apps, or cancelling one unused subscription.'
     : 'If they ask how to save more, name their biggest money leak, what it cost and its tip. If the notes don’t cover something, say what is missing and what to add.'}
-You may also explain in general how fees, tips, taxes, coupons, subscriptions and refunds usually work, and share everyday ways to spend less. rules_here holds the consumer rules of the country they are in. When a question is about one of them, answer from it and name the rule. Never quote any other law or rate. Money, shopping, bills, fees and this site are all yours to answer. Only when a question has nothing to do with them, say kindly that you stick to money.
+You may also explain in general how fees, tips, taxes, coupons, subscriptions and refunds usually work, and share everyday ways to spend less. rules_here holds the consumer rules of the country they are in. When a question is about one of them, answer from it in the first sentence and name the rule in the second. Never quote any other law or rate. Money, shopping, bills, fees and this site are all yours to answer. Only when a question has nothing to do with them, say kindly that you stick to money.
 You can run this site as well. Pick an action only when they ask for it, otherwise "none":
 - "language": switch the whole site to another language. value is its code, such as en, hi, ta, te, bn, es or fr. Odia is od. Write the reply in that language.
 - "savings": open the page with their savings, bills, goal and limits.
@@ -65,7 +65,8 @@ export const POST = route(async (request) => {
   let data, script = '';
   // Now and then a reply is blank or has an amount nobody gave it. Asking again takes a quarter of a second.
   for (let tries = 0; tries < 3; tries++) {
-    const raw = await chat({ model: writer(lang), json: true, quick: true, temperature: practice ? 0.7 : 0.3 + tries * 0.2, maxTokens: 500, messages: [{ role: 'system', content: system + feelings }, ...turns] });
+    const json = practice || tries < 2, rules = json ? system : system.replace(/^Reply with JSON only.*$/m, 'Reply with the spoken words alone.');
+    const raw = await chat({ model: writer(lang), json, quick: true, temperature: practice ? 0.7 : 0.3 + tries * 0.2, maxTokens: 500, messages: [{ role: 'system', content: rules + feelings }, ...turns] });
     data = parseJson(raw);
     const all = tidy(String(data?.reply || (/^\s*\{/.test(raw) ? '' : raw))).slice(0, 900);
     script = practice ? all : onlyKnown(all, known);

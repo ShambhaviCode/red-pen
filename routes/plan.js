@@ -1,5 +1,5 @@
 // A plan for next month. Plain code works out what the bills and subscriptions add up to. An agent on Sarvam then picks
-// the three things worth doing first and says why, in English; the page translates it like everything else. Nothing it writes is shown unless every number in it came from the facts.
+// the three things worth doing first and says why, in English; the page translates it like everything else. Nothing it writes is shown unless every number in it came from the fact it was given.
 import { route, body } from '../lib/http.js';
 import { AppError } from '../lib/sarvam.js';
 import { askAgent, PLANNER } from '../lib/agents.js';
@@ -30,18 +30,27 @@ export function factsFrom(rawBills, rawSubs) {
 }
 
 const numbers = (s) => (s.match(/\d[\d,.]*\d|\d/g) || []).map((n) => n.replace(/,/g, '').replace(/\.0+$/, ''));
-/** Keeps a step only when every number in it is one that Red Pen worked out. */
+const own = ({ do: d, why }) => ({ do: d, why });
+/** Three steps. One the agent wrote stays only if every number in it comes from the fact it names. Red Pen's own words fill the gaps. */
 export function honest(steps, facts) {
-  const known = new Set(numbers(facts.map((f) => f.text).join(' ')));
-  return (Array.isArray(steps) ? steps : []).map((s) => ({ do: String(s?.do ?? '').trim().slice(0, 160), why: String(s?.why ?? '').trim().slice(0, 240) })).filter((s) => s.do && s.why && numbers(`${s.do} ${s.why}`).every((n) => known.has(n))).slice(0, 3);
+  const used = new Set(), kept = [];
+  for (const s of Array.isArray(steps) ? steps : []) {
+    const at = Number(s?.fact) - 1, fact = facts[at], step = { do: String(s?.do ?? '').trim().slice(0, 160), why: String(s?.why ?? '').trim().slice(0, 240) };
+    if (!fact || used.has(at) || !step.do || !step.why) continue;
+    const known = new Set(numbers(fact.text));
+    if (!numbers(`${step.do} ${step.why}`).every((n) => known.has(n))) continue;
+    used.add(at);
+    kept.push(step);
+  }
+  const written = Math.min(3, kept.length);
+  return { written, steps: [...kept, ...facts.filter((_, i) => !used.has(i)).map(own)].slice(0, 3) };
 }
 
 export const POST = route(async (request) => {
   const input = await body(request, 400_000), facts = factsFrom(input.bills, input.subs);
   if (!facts.length) throw new AppError(422, 'Check a bill or add a subscription first, and I’ll have something to plan with.');
-  let steps = [], trouble;
-  try { steps = honest(parseJson(await askAgent(PLANNER, `Facts:\n${facts.map((f, i) => `${i + 1}. ${f.text}`).join('\n')}`))?.steps, facts); } catch (err) { trouble = err.upstream || err.status || 500; }
-  if (steps.length) return { steps, by: 'agent' };
-  // No answer, or one that can't be trusted: the same facts, in Red Pen's own words.
-  return { steps: facts.slice(0, 3).map(({ do: d, why }) => ({ do: d, why })), by: 'code', trouble };
+  let said = null, trouble;
+  try { said = parseJson(await askAgent(PLANNER, `Facts:\n${facts.map((f, i) => `${i + 1}. ${f.text}`).join('\n')}`))?.steps; } catch (err) { trouble = err.upstream || err.status || 500; }
+  const { steps, written } = honest(said, facts);
+  return { steps, by: written ? 'agent' : 'code', trouble };
 });

@@ -50,6 +50,7 @@ export function fakeSarvam(seen = []) {
         : system.startsWith?.('Someone describes their monthly money') ? (/nothing/.test(body.messages[1].content) ? '{}' : /किराया/.test(body.messages[1].content) ? (body.model === 'gemma4' ? '{"income":60000,"must":[18000,9000],"owed":25000,"day":5}' : '{"income":60000,"must":[18000,9000],"share":0,"saved":0,"owed":27000,"rate":0,"rate_every":"year","day":5}') : '{"income":85000,"must":[42000],"share":0,"saved":0,"owed":40000,"rate":42,"rate_every":"year","day":0}')
         : system.startsWith?.('The person names things') ? '{"subscriptions":[{"name":"Headphones","amount":24990,"currency":"INR","every":"month","next":""}]}'
         : system.startsWith?.('Find every subscription') ? '{"subscriptions":[{"name":"Skyline Music","amount":119,"currency":"INR","every":"month","next":""},{"name":"PixVault 200 GB","amount":2100,"currency":"INR","every":"year","next":"2027-01-09"}]}'
+        : /two nights lost/.test(system) ? JSON.stringify({ ...BILL, currency: 'INR', items: [{ name: 'Deluxe room 2 nights', qty: 1, rate: 4500, amount: 9000 }, { name: 'breakfast 2', qty: 1, rate: 450, amount: 1350 }, { name: 'pickup', qty: 1, rate: 1200, amount: 1200 }] })
         : /skipped some/.test(system) ? JSON.stringify({ ...BILL, shop: '', currency: 'INR', total: null })
         : body.model === 'sarvam-105b' && /nothing for you/.test(system) ? '{"items":[]}'
         : Array.isArray(system) || system.startsWith('Read this bill') ? '```json\n' + JSON.stringify(BILL) + '\n```'

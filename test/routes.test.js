@@ -77,6 +77,11 @@ test('nothing public names an unreleased model or links to its guide', async () 
   }
   assert.deepEqual(hits, []);
 });
+test('the count printed next to the price wins over a misread one', async () => {
+  const [, { bill }] = await run('read', { text: 'Deluxe room 2 nights x 4,500 = 9000, breakfast 2 x Rs 450 = 1350, pickup 1200. two nights lost' });
+  assert.deepEqual(bill.items.map((i) => [i.name, i.qty]), [['Deluxe room 2 nights', 2], ['breakfast', 2], ['pickup', 1]]);
+});
+
 test('a PDF is read by Document AI, in reading order', async () => {
   const { POST } = await import('../routes/pdf.js');
   const r = await POST(new Request('http://app/api/pdf?language=es', { method: 'POST', body: '%PDF-1.7 test' }));

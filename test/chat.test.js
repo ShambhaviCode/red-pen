@@ -17,17 +17,26 @@ test('practice: the agent answers, can refund, and coaches', async () => {
   assert.match(last('/v2/chat/completions').body.messages[0].content, /stubborn/);
 });
 test('the pen answers from notes, with directions kept off the screen', async () => {
-  const [, d] = await run('chat', { mode: 'pen', language: 'hi', notes: '{}', turns: [{ who: 'you', text: 'How much did I get back?' }] });
+  const [, d] = await run('chat', { mode: 'pen', language: 'hi', notes: '{"got_back":134.9}', turns: [{ who: 'you', text: 'How much did I get back?' }] });
   assert.equal(d.reply, 'You got back ₹134.90 this month.');
   assert.equal((await run('chat', { mode: 'pen', turns: [] }))[0], 400);
 });
 test('the chat can run the site, but only with actions it knows', async () => {
-  const ask = async (words) => (await run('chat', { mode: 'pen', language: 'en', notes: '{}', turns: [{ who: 'you', text: words }] }))[1];
+  const ask = async (words) => (await run('chat', { mode: 'pen', language: 'en', notes: '{"got_back":134.9}', turns: [{ who: 'you', text: words }] }))[1];
   const tamil = await ask('Tamil, please');
   assert.deepEqual([tamil.reply, tamil.action, tamil.value], ['சரி, இனி தமிழ்.', 'language', 'ta']);
   assert.deepEqual(((d) => [d.action, d.value])(await ask('Show me a sample')), ['sample', 'mumbai']);
   assert.equal((await ask('Speak Klingon')).action, undefined);
   assert.equal((await ask('How much did I get back?')).action, undefined);
+});
+test('a blank reply is asked for again, and Hindi spoken to an English page gets Hindi back', async () => {
+  const ask = async (words, language = 'en') => (await run('chat', { mode: 'pen', language, notes: '{"got_back":134.9}', turns: [{ who: 'you', text: words }] }))[1];
+  assert.match((await ask('blank, please')).reply, /134\.90/);
+  assert.equal((await ask('मैं platform fee कैसे बचाऊँ?')).lang, 'hi');
+  assert.match(last('/v2/chat/completions').body.messages[0].content, /everyday Hindi/);
+  assert.equal((await ask('என் கட்டணம் எவ்வளவு?')).lang, 'ta');
+  assert.equal((await ask('मी पैसे कसे वाचवू?', 'mr')).lang, 'mr');
+  assert.equal((await ask('What does सेवा mean on my bill?')).lang, 'en');
 });
 test('the greeting is cached for everyone, one per language', async () => {
   const { GET } = await import('../routes/hello.js');
@@ -71,4 +80,17 @@ test('a voice is only cloned after its owner reads the consent sentence', async 
   assert.equal(status, 200);
   assert.ok(d.audio);
   assert.equal(clones(), start + 1);
+});
+test('an amount nobody gave the pen is never said', async () => {
+  const { onlyKnown } = await import('../lib/honest.js');
+  const known = '{"got_back":134.9,"fees":1240,"tip":"Compare 2 apps"}';
+  for (const good of ['You got back ₹134.90.', 'Fees cost you ₹1,240 so far.', 'About ₹135 came back.', 'Rs 1240 went on fees. Compare two apps.', 'GST 5% is normal.', 'Wait for 24 hours before you buy.', 'आपके 1,240 रुपये फ़ीस में गए।']) assert.equal(onlyKnown(good, known), good);
+  assert.equal(onlyKnown('Your biggest leak is food, at ₹450. Compare two apps.', known), 'Compare two apps.');
+  assert.equal(onlyKnown('It cost $25.', known), '');
+  assert.equal(onlyKnown('உங்க பெரிய செலவு 450 ரூபாய்.', known), '');
+  // No bills kept: the model's sum is refused each time, and the page says so instead of showing it.
+  const [status, d] = await run('chat', { mode: 'pen', language: 'en', notes: '{"all_bills_by_currency":{}}', turns: [{ who: 'you', text: 'How much did I get back?' }] });
+  assert.equal(status, 502);
+  assert.equal(d.reply, undefined);
+  assert.match(last('/v2/chat/completions').body.messages[0].content, /kept no bills here yet/);
 });

@@ -50,7 +50,7 @@ Getting the money back is worse. You have to find the mistake, know what to say,
 A family of four books flights to Goa. The bill says **₹44,830.80**. It should say **₹37,590.00**. Red Pen finds the ₹7,240.80, shows you why, and gets it off the bill.
 
 | | |
-| --- | --- |
+
 | 💰 **Payday plan** | Say or type what comes in and what you must pay. Savings go first, then a costly debt, then a 3 to 6 month buffer, each with a date. It repeats in your calendar, and one tap opens the UPI payment to your own account. |
 | ⏳ **Wait a day** | Something you didn't plan to buy waits 24 hours. You see how many days of spending money it costs, and what you kept by skipping it. |
 | 📸 **Any bill, any way** | Add a photo, screenshot or PDF, use the camera, paste the text, or say it out loud. Drop in up to 20 at once. |

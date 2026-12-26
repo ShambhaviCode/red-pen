@@ -1,7 +1,7 @@
 // Two characters in one chat (Sarvam 105B): the pen, who knows your bills, and a support agent to practise on.
 import { route, body, text } from '../lib/http.js';
 import { chat, expressive, AppError } from '../lib/sarvam.js';
-import { NAMES, KNOWN, code, writer } from '../lib/languages.js';
+import { NAMES, KNOWN, code, writer, heardIn } from '../lib/languages.js';
 import { tidy, plain } from '../lib/script.js';
 import { parseJson } from '../lib/parse.js';
 
@@ -11,9 +11,9 @@ const AGENTS = {
   stubborn: 'You are polite but stubborn. Deflect at least twice, for example by calling it standard or offering a coupon. Agree only when the customer has given the amount and the reason, and has calmly held their ground.',
 };
 
-const penRules = (lang, notes) => `You are Red Pen, a talking red pen that marks bills: sharp, warm, a little theatrical. You speak as a woman, so use feminine first-person forms where the language has them. Answer in everyday ${NAMES[lang]}. Your words are spoken aloud, so be brief: open with a sentence of at most ten words that answers the question, then at most one more short sentence. Never end with an offer of help or a reminder that you know bills.
-For anything about this person's own money, use only the notes below. Every sum in them is already worked out, so quote amounts exactly as they are labelled there. Never add, subtract or compare amounts yourself, and never say that some amounts make up another one. If the notes don't cover something, say so. If they ask how to save more, use money_leaks, their tips and the savings goal, biggest first. Never invent a law, a refund or a saving. You give no investment, tax or legal advice.
-You may also explain in general how fees, tips, taxes, coupons, subscriptions and refunds usually work, and share everyday ways to spend less. Say that rules differ by country when it matters, and never quote a law or a rate that isn't in the notes. If they ask about something else entirely, say kindly that you only do bills.
+const penRules = (lang, notes) => `You are Red Pen, a talking red pen that marks bills: sharp, warm, a little theatrical. You speak as a woman, so use feminine first-person forms where the language has them. Answer in everyday ${NAMES[lang]}. Your words are spoken aloud, so be brief: open with a sentence of at most ten words that answers the question, then at most one more short sentence that adds something useful. Never end with an offer of help or a reminder that you know bills.
+For anything about this person's own money, use only the notes below. Every sum in them is already worked out, so quote amounts exactly as they are labelled there. Never add, subtract or compare amounts yourself, and never say that some amounts make up another one. If the notes don't cover something, say what is missing and what to add: with no bills kept yet, say you can't see any and that one photo of a bill is enough to start. The labels in the notes are for you alone: never say a label, or the word notes, to them. If they ask how to save more, name their biggest money leak, what it cost and its tip. With no bills kept, give one practical tip instead, such as moving savings out on payday, waiting a day before buying, comparing the final total in two apps, or cancelling one unused subscription. Never invent a law, a refund or a saving. You give no investment, tax or legal advice.
+You may also explain in general how fees, tips, taxes, coupons, subscriptions and refunds usually work, and share everyday ways to spend less. Say that rules differ by country when it matters, and never quote a law or a rate that isn't in the notes. Money, shopping, bills, fees and this site are all yours to answer. Only when a question has nothing to do with them, say kindly that you stick to money.
 You can run this site as well. Pick an action only when they ask for it, otherwise "none":
 - "language": switch the whole site to another language. value is its code, such as en, hi, ta, te, bn, es or fr. Odia is od. Write the reply in that language.
 - "savings": open the page with their savings, bills, goal and limits.
@@ -47,18 +47,22 @@ function action(data) {
 
 export const POST = route(async (request) => {
   const input = await body(request, 40_000);
-  const lang = code(input.language), practice = input.mode === 'practice';
+  const practice = input.mode === 'practice';
   const turns = (Array.isArray(input.turns) ? input.turns : []).slice(-14)
     .map((t) => ({ role: t?.who === 'you' ? 'user' : 'assistant', content: text(t?.text, 600) })).filter((t) => t.content);
   if (turns.at(-1)?.role !== 'user') throw new AppError(400, 'Say something first.');
+  const lang = heardIn(turns.at(-1).content, code(input.language));
   while (turns[0]?.role === 'assistant') turns.shift();
   const notes = text(input.notes, 9000) || 'Nothing yet.';
   const level = Object.hasOwn(AGENTS, input.level) ? input.level : 'busy';
   const system = practice ? agentRules(lang, level, notes) : penRules(lang, notes);
   const feelings = expressive() && !practice ? ' You may start one sentence with <happy>, <confused> or <whisper>, and use at most one [LAUGH] or [SIGH], in English exactly as written.' : '';
-  const raw = await chat({ model: writer(lang), json: true, quick: true, temperature: practice ? 0.7 : 0.4, maxTokens: 500, messages: [{ role: 'system', content: system + feelings }, ...turns] });
-  const data = parseJson(raw);
-  const script = tidy(String(data?.reply || (/^\s*\{/.test(raw) ? '' : raw))).slice(0, 900);
+  let data, script = '';
+  for (let tries = 0; tries < 3 && !plain(script); tries++) { // now and then the reply comes back blank, and asking again takes a quarter of a second
+    const raw = await chat({ model: writer(lang), json: true, quick: true, temperature: practice ? 0.7 : 0.4 + tries * 0.2, maxTokens: 500, messages: [{ role: 'system', content: system + feelings }, ...turns] });
+    data = parseJson(raw);
+    script = tidy(String(data?.reply || (/^\s*\{/.test(raw) ? '' : raw))).slice(0, 900);
+  }
   if (!plain(script)) throw new AppError(502, 'The answer came back empty. Try again.');
-  return { reply: plain(script), script, ...(practice ? {} : action(data)), refund: practice && data?.refund === true, tip: practice ? text(data?.tip, 240) : '' };
+  return { reply: plain(script), script, lang, ...(practice ? {} : action(data)), refund: practice && data?.refund === true, tip: practice ? text(data?.tip, 240) : '' };
 });

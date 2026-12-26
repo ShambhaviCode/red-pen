@@ -1,6 +1,6 @@
-// A working calculator with a paper tape, and the four sums people reach for most: tax, a discount, two packs side by side and an EMI.
+// A working calculator with a paper tape, and the three sums people reach for most: tax, a discount and an EMI.
 import { $, h, env, toast, money } from './kit.js';
-import { work, withTax, insideTax, offer, emi, packs } from './sums.js';
+import { work, withTax, insideTax, offer, emi } from './sums.js';
 import { currencyOf } from './world.js';
 import { digits, readNumber, roundTo } from './currency.js';
 import { setLimit } from './money.js';
@@ -71,7 +71,6 @@ const TABS = {
   keys: ['Sums', keysTab],
   tax: ['Tax', () => form([['Amount', '10,000'], ['Tax rate, %', '18', cur() === 'INR' ? [5, 18, 40] : [5, 10, 20]]], (a, r) => { const on = withTax(a, r), inside = insideTax(a, r); return [['Tax to add', cash(on.tax)], ['With tax', cash(on.total), true], ['If tax is already inside, the tax is', cash(inside.tax)], ['And the price before tax', cash(inside.before)]]; })],
   off: ['Discount', () => form([['Price', '24,999'], ['Discount, %', '20', [10, 20, 50]], ['Extra offer, %', '10']], (p, o, x) => { const r = offer(p, Math.min(o, 100), Math.min(x, 100)); return [['You pay', cash(r.pay), true], ['You save', cash(r.saved)], ['Real discount', `${plain(roundTo(r.real, 1))}%`]]; })],
-  packs: ['Packs', () => form([['Pack A, price', '285'], ['Pack A, size in g, ml or pieces', '500'], ['Pack B, price', '499'], ['Pack B, size', '1,000']], (p, s, q, t) => { if (!(s > 0 && q > 0 && t > 0)) return []; const r = packs(p, s, q, t); return [['100 of pack A', cash(r.a)], ['100 of pack B', cash(r.b)], ['Cheaper', r.cheaper ? `Pack ${r.cheaper}, ${plain(roundTo(r.less, 1))}% less` : 'Both cost the same', true]]; })],
   emi: ['EMI', () => form([['Loan or price', '80,000'], ['Interest a year, %', '15'], ['Months', '12']], (p, r, m) => { if (!(m >= 1)) return []; const e = emi(p, r, Math.round(m)); return [['Every month', cash(e.monthly), true], ['Total you pay', cash(e.total)], ['Interest, the extra cost', cash(e.interest)]]; })],
 };
 

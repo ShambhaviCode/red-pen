@@ -42,11 +42,6 @@ export const withTax = (amount, rate) => ({ tax: tidy(amount * rate / 100), tota
 export const insideTax = (total, rate) => { const before = tidy(total / (1 + rate / 100)); return { before, tax: tidy(total - before) }; };
 /** Two offers are never added up: 20% and then 10% is 28% off, not 30%. */
 export function offer(price, off, extra = 0) { const pay = tidy(price * (1 - off / 100) * (1 - extra / 100)); return { pay, saved: tidy(price - pay), real: price ? tidy((1 - pay / price) * 100) : 0 }; }
-/** Two packs of the same thing: the price of 100 g, ml or pieces in each, and how much less the cheaper one costs. */
-export function packs(priceA, sizeA, priceB, sizeB) {
-  const a = tidy(priceA / sizeA * 100), b = tidy(priceB / sizeB * 100), low = Math.min(a, b), high = Math.max(a, b);
-  return { a, b, cheaper: a < b ? 'A' : b < a ? 'B' : null, less: high ? tidy((1 - low / high) * 100) : 0 };
-}
 /** A loan paid back in equal months. */
 export function emi(loan, yearly, months) {
   const r = yearly / 1200, monthly = r ? loan * r * (1 + r) ** months / ((1 + r) ** months - 1) : loan / months;

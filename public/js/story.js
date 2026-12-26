@@ -1,8 +1,7 @@
 // The story on the front page. One flight booking, and a red pen that goes through it as you scroll.
 // Scrolling is the clock: every stroke, tear and sum has a place on it, so it runs backwards as well.
-import { $, h, env, api, money, still, toast } from './kit.js';
-import { check, toAsk, taxOnTop } from './check.js';
-import { SAMPLES } from './samples.js';
+import { $, h, env, still, toast } from './kit.js';
+import { BEATS, SUMS, bill, cash, found, tax, off, due } from './tale.js';
 import { loop, line as slash } from './pen.js';
 import { roll } from './paper.js';
 import { say, hush, unlock, heardSoFar } from './voice.js';
@@ -14,21 +13,9 @@ const KITE = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M27 3 36 15 2
 const PLANE = '<svg viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><path d="M2 20Q60-8 118 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/></svg><i>✈</i>';
 
 export function story(root, { open, add }) {
-  const shutter = $('shutter'), { bill } = SAMPLES.flight, { flags } = check(bill), n = (v) => money(v, bill.currency), bare = (v) => n(v).replace(/^\D+/, '');
-  const [bags, seats, fee, cover] = flags, tax = taxOnTop(flags), off = toAsk(flags) + tax, due = bill.total - off, gst = bill.charges.find((c) => c.name === 'GST');
+  const shutter = $('shutter'), { bags, fee, cover } = found, n = cash, bare = (v) => n(v).replace(/^\D+/, ''), gst = bill.charges.find((c) => c.name === 'GST'), beats = BEATS, sums = SUMS;
 
   // ---- The words ----
-  const beats = [
-    ['Four seats to Goa.', `The booking says ${n(bill.total)}, and the Pay button is right there.`],
-    ['Two bags, charged as three.', `Two bags at ${n(2500)} each come to ${n(5000)}. They wrote ${n(7500)}.`],
-    ['The same four seats, twice.', 'Four people are flying. Nobody needs eight seats.'],
-    ['A fee that waited until the last screen.', 'The first price didn’t include it. India’s rules have a name for that: drip pricing.'],
-    ['Insurance nobody chose.', 'Apps in India can’t slip it into your cart. You have to pick it yourself.'],
-    ['Then the tax on all of it.', `Fix those four and GST drops by ${n(tax)} too.`],
-    ['That stays in your pocket.', `${Math.round((off / bill.total) * 100)}% of the trip, found before paying.`],
-  ];
-  let left = bill.total;
-  const sums = [left, (left -= bags.amount), (left -= seats.amount), (left -= fee.amount), (left -= cover.amount), due, off];
   const sum = h('b', { class: 'tale-sum', 'data-raw': true }), label = h('span', {}, 'To pay');
   const list = h('ol', { class: 'beats' }, ...beats.map(([title, words], i) => h('li', {}, i ? h('h3', {}, title) : h('h2', { id: 'storyTitle' }, title), h('p', {}, words),
     i === beats.length - 1 && h('div', { class: 'row-buttons' }, h('button', { class: 'plate add-one', type: 'button', onclick: add }, 'Check my bill'), h('button', { class: 'plate white', type: 'button', onclick: () => open('flight') }, 'Open this booking')))));
@@ -176,12 +163,21 @@ export function story(root, { open, add }) {
     aloud.textContent = 'Hear this story';
     aloud.setAttribute('aria-pressed', 'false');
   }
+  /** Every part is the same for everyone, so the network keeps a copy per language and it starts at once. */
+  const clips = new Map();
+  function clip(i) {
+    const key = `lang=${env.lang}&beat=${i}`;
+    if (i >= beats.length || clips.has(key)) return clips.get(key);
+    clips.set(key, fetch(`api/hello?${key}`).then((r) => (r.ok ? r.json() : null)).then((d) => d?.audio || null, () => null).then((mp3) => { if (!mp3) clips.delete(key); return mp3; }));
+    return clips.get(key);
+  }
+  const canTell = () => env.live && VOICED.includes(env.lang);
+  for (const reach of ['pointerenter', 'focus']) aloud.addEventListener(reach, () => { if (canTell()) clip(0); });
   async function tellIt() {
-    if (!env.live || !VOICED.includes(env.lang)) return toast('The story is spoken in English and ten Indian languages. Scroll to read it.');
+    if (!canTell()) return toast('The story is spoken in English and ten Indian languages. Scroll to read it.');
     unlock();
     document.dispatchEvent(new Event('redpen:listen')); // the guide stops first
-    const mine = (telling = Date.now()), code = env.lang, words = (i) => `${i === beats.length - 1 ? `${n(off)}. ` : ''}${[...list.children[i].querySelectorAll('h2,h3,p')].map((x) => x.textContent).join(' ')}`;
-    const clip = (i) => (i < beats.length ? api('speak', { text: words(i), language: code, role: 'pen' }).then((d) => d.audio, () => null) : null);
+    const mine = (telling = Date.now()), code = env.lang;
     aloud.textContent = 'Stop';
     aloud.setAttribute('aria-pressed', 'true');
     const go = (top) => { shutter.scrollTo({ top, behavior: 'instant' }); return new Promise(requestAnimationFrame); };
@@ -194,8 +190,8 @@ export function story(root, { open, add }) {
       next = clip(i + 1);
       if (!mp3) { missed = true; toast('The voice didn’t come through. Scroll to read on.', true); break; }
       let done = false;
-      say(words(i), code, mp3).then(() => { done = true; });
-      while (!done && on()) await go(size.top + size.step * (i + 0.97 * (heardSoFar() ?? 0)));
+      say('', code, mp3).then(() => { done = true; });
+      while (!done && on()) await go(size.top + size.step * (i + (i === beats.length - 1 ? 0.6 : 0.97) * (heardSoFar() ?? 0)));
     }
     if (telling !== mine) return;
     const whole = on() && !missed;

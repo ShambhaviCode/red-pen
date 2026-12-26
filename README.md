@@ -29,9 +29,15 @@
   <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-no_framework-F7DF1E?logo=javascript&logoColor=black" />
   <img alt="Node 20.12 or later" src="https://img.shields.io/badge/Node-20.12+-5FA04E?logo=nodedotjs&logoColor=white" />
   <img alt="Nothing to install" src="https://img.shields.io/badge/packages_to_install-0-0B3A2F" />
-  <img alt="104 tests passing" src="https://img.shields.io/badge/tests-104_passing-0B3A2F" />
+  <img alt="113 tests passing" src="https://img.shields.io/badge/tests-113_passing-0B3A2F" />
   <img alt="Runs on Vercel" src="https://img.shields.io/badge/Vercel-live-000000?logo=vercel&logoColor=white" />
 </p>
+
+<p align="center">
+  <a href="https://red-pen-chi.vercel.app"><img src="docs/story.jpg" alt="The front page: a red pen has gone through a flight booking, torn three charges off and written the right total by hand" /></a>
+</p>
+
+<p align="center"><b>Scroll the front page and the pen checks a booking in front of you. Press “Hear this story” and it tells you, in eleven languages.</b></p>
 
 <p align="center">
   <img src="docs/showcase.jpg" alt="Red Pen on a phone: the front page, a payday plan, a flight booking with four charges circled, the calculator, and what subscriptions cost" />
@@ -48,6 +54,8 @@ Getting the money back is worse. You have to find the mistake, know what to say,
 ## What Red Pen does
 
 A family of four books flights to Goa. The bill says **₹44,830.80**. It should say **₹37,590.00**. Red Pen finds the ₹7,240.80, shows you why, and gets it off the bill.
+
+![Bills drawn as the things they are: a boarding pass, a cab receipt, a hospital bill, a phone bill, a cart, till rolls and a hotel folio, each with one line circled](docs/bills.jpg)
 
 ### Save every month
 
@@ -154,7 +162,7 @@ Every model call goes to Sarvam, and every product does real work.
 | **Sarvam Prism** | Decides what each charge really is, with a probability | [`read`](routes/read.js) |
 | **Document AI** | Reads PDF invoices | [`pdf`](routes/pdf.js) |
 | **Dictate** | Turns a spoken bill or payday into clean text | [`dictate`](routes/dictate.js) |
-| **Saaras** | Hears questions, and checks spoken consent | [`hear`](routes/hear.js) [`voicenote`](routes/voicenote.js) |
+| **Saaras** | Writes your words on screen while you speak, and checks spoken consent | [`hear`](routes/hear.js) [`voicenote`](routes/voicenote.js) |
 | **Bulbul** | Speaks for the pen, and reads bills aloud | [`speak`](routes/speak.js) |
 | **Sarvam&nbsp;Translate** | Explains each problem in Indian languages | [`words`](routes/words.js) |
 | **Voice Agents** | Runs the spoken practice call with Asha | [`call`](routes/call.js) |
@@ -184,6 +192,7 @@ flowchart LR
 ```
 
 - **Models never do the maths.** Every sum is plain code, in [`check.js`](public/js/check.js), [`money.js`](public/js/money.js), [`paydaymaths.js`](public/js/paydaymaths.js) and [`sums.js`](public/js/sums.js). A step in the plan only shows if its numbers match.
+- **It never makes up an amount.** When the chat says a sum that isn't in your own bills, [`honest.js`](lib/honest.js) drops the sentence.
 - **It never makes up a law.** Local rules are a short list with links, for India, the UK, the US, the EU, Mexico and Brazil. Everywhere else it checks the sums and suggests a question to ask.
 - **Private by design.** Bills go to Sarvam to be read, and this app doesn't store them. Your savings, goals and limits stay in your browser. Practice calls may be recorded in the Voice Agents dashboard of whoever runs the app.
 - **Your voice needs your yes.** You read a consent sentence out loud, and Saaras checks it before anything is made. The recording isn't kept.
@@ -212,7 +221,7 @@ Import the repository at [vercel.com/new](https://vercel.com/new), leave the bui
 ## Quality
 
 ```bash
-npm test                  # 104 tests
+npm test                  # 113 tests
 npm run live              # calls the Sarvam products for real
 ```
 

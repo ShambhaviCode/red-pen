@@ -1,8 +1,10 @@
-// The pen's greeting. The words and the voice are the same for everyone, so the network keeps one copy per language.
+// The pen's greeting, and with ?beat=3 one part of the front page story. The words and the voice are the same for
+// everyone, so the network keeps one copy per language.
 import { route } from '../lib/http.js';
 import { speak, AppError } from '../lib/sarvam.js';
 import { VOICED, code } from '../lib/languages.js';
 import { translateUi } from './ui.js';
+import { BEATS, spoken } from '../public/js/tale.js';
 
 const LINE = 'Hi, I’m Red Pen. Got a bill? Let me see it.';
 const LINES = {
@@ -19,9 +21,19 @@ const LINES = {
   od: 'ନମସ୍କାର, ମୁଁ Red Pen। ବିଲ୍ ଅଛି କି? ମୋତେ ଦେଖାନ୍ତୁ।',
 };
 
+/** Amounts travel as {0}, the way they do for the page, so a translation can't change them. */
+async function told(lang, i) {
+  const lines = spoken(i);
+  if (lang === 'en') return lines.join(' ');
+  const sums = lines.map((l) => l.match(/₹[\d,]*\d|\d+%/g) || []), keys = lines.map((l, k) => sums[k].reduce((s, sum, n) => s.replace(sum, `{${n}}`), l));
+  const said = await translateUi(lang, keys);
+  return lines.map((l, k) => (said[k] || keys[k]).replace(/\{(\d)\}/g, (_, n) => sums[k][n] ?? '')).join(' ');
+}
+
 const greet = route(async (request) => {
-  const lang = code(new URL(request.url).searchParams.get('lang'));
-  const words = LINES[lang] || (await translateUi(lang, [LINE]))[0];
+  const { searchParams } = new URL(request.url), lang = code(searchParams.get('lang')), beat = searchParams.get('beat');
+  if (beat !== null && !(/^\d$/.test(beat) && BEATS[beat])) throw new AppError(404, 'The story has no such part.');
+  const words = beat !== null ? await told(lang, Number(beat)) : LINES[lang] || (await translateUi(lang, [LINE]))[0];
   if (!words) throw new AppError(502, 'The greeting did not arrive. Try again.');
   return { text: words, audio: VOICED.has(lang) ? await speak(words, `${lang}-IN`, { role: 'pen' }) : null };
 });

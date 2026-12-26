@@ -30,9 +30,10 @@ test('the agent is made once, put live, then reused', async () => {
 });
 test('a number the agent made up never reaches the page', async () => {
   const facts = factsFrom(bills, subs);
-  assert.equal(honest([{ do: 'Cancel FitKlub.', why: 'You save ₹4,788.00 a year.' }, { do: 'Cancel it.', why: 'You save ₹9,999 a year.' }, { do: '', why: 'x' }], facts).length, 1);
+  const { steps, written } = honest([{ fact: 1, do: 'Cancel FitKlub.', why: 'You save ₹4,788.00 a year.' }, { fact: 2, do: 'Cancel it.', why: 'You save ₹9,999 a year.' }, { fact: 1, do: 'Again.', why: 'Twice.' }, { fact: 3, do: '', why: 'x' }], facts);
+  assert.deepEqual([written, steps.length, steps[0].do, steps[1].do], [1, 3, 'Cancel FitKlub.', 'Check if you still use CloudBox.']); // the rest is plain code
   const was = fakeTurn.answer;
-  fakeTurn.answer = () => '{"steps":[{"do":"Buy gold.","why":"It makes ₹50,000."}]}';
+  fakeTurn.answer = () => '{"steps":[{"fact":1,"do":"Buy gold.","why":"It makes ₹50,000."}]}';
   const plan = await ask({ bills, subs });
   fakeTurn.answer = was;
   assert.deepEqual([plan.by, plan.steps[0].do], ['code', 'Cancel FitKlub.']);

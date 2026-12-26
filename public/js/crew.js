@@ -3,7 +3,7 @@ import { h, env } from './kit.js';
 
 const WHO = {
   m105b: 'Sarvam 105B', factory: 'Token Factory', prism: 'Sarvam Prism', docai: 'Document AI', dictate: 'Dictate', saaras: 'Saaras', translate: 'Sarvam Translate',
-  bulbul: 'Bulbul', voice: 'Sarvam’s latest TTS model', studio: 'Content Studio', agents: 'Voice Agents', managed: 'Managed Agents',
+  bulbul: 'Bulbul', voice: 'Sarvam’s latest TTS model', studio: 'Content Studio', agents: 'Voice Agents', cowork: 'Cowork',
 };
 // Whole sentences with a subject, so no language can mistake them for orders.
 const JOBS = {

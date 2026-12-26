@@ -82,7 +82,7 @@ export function planBox(subs) {
   if (!env.live) return '';
   const own = real(), mine = own.length || subs.length;
   const box = h('div', { 'aria-live': 'polite' }), go = h('button', { class: 'plate small', type: 'button' }), name = () => { go.textContent = plan ? 'Plan it again' : mine ? 'Make my plan' : 'Try it with sample bills'; };
-  const show = () => box.replaceChildren(...(plan ? [h('ol', { class: 'plan' }, ...plan.steps.map((s) => h('li', {}, h('b', {}, s.do), h('span', {}, s.why)))), h('p', { class: 'fine' }, plan.by === 'agent' ? 'A Sarvam agent picked what comes first. Red Pen did the sums.' : 'Red Pen picked these by itself.')] : []));
+  const show = () => box.replaceChildren(...(plan ? [h('ol', { class: 'plan' }, ...plan.steps.map((s) => h('li', {}, h('b', {}, s.do), h('span', {}, s.why)))), h('p', { class: 'fine' }, plan.by === 'agent' ? 'The Cowork agent picked what comes first. Red Pen did the sums.' : 'Red Pen picked these by itself.')] : []));
   go.onclick = async () => {
     go.disabled = true;
     box.replaceChildren(h('p', { class: 'fine' }, 'The agent is going through the bills. This takes a few seconds.'));
@@ -94,7 +94,7 @@ export function planBox(subs) {
     go.disabled = false;
   };
   show(); name();
-  return h('section', { class: 'plan-box' }, h('h3', {}, 'A plan for next month'), h('p', {}, 'A Sarvam agent reads what you’ve checked and picks three things to do first.'), box, go);
+  return h('section', { class: 'plan-box' }, h('h3', {}, 'A plan for next month'), h('p', {}, 'A Sarvam Cowork agent reads what you’ve checked and picks three things to do first.'), box, go);
 }
 
 export function leakBox() {

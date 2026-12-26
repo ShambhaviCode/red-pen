@@ -21,12 +21,20 @@ export async function mountPen(shutter, box, inkLayer, word) {
   // On a wide screen the pen stays in view while the page scrolls. On a phone it stays with the headline.
   const down = () => (phone ? 0 : shutter.scrollTop);
 
+  /** Is any other word of the headline on the same line, where the pen would lie? */
+  const crowded = (ring) => {
+    const range = document.createRange();
+    range.selectNodeContents(shutter.querySelector('h1'));
+    return [...range.getClientRects()].some((r) => r.width > 8 && r.left > ring.right - 12 && Math.abs(r.top + r.height / 2 - ring.top - ring.height / 2) < ring.height * 0.5);
+  };
+
   function measure() {
     w = shutter.clientWidth;
     h = shutter.clientHeight;
     if (!w || !h) return;
     phone = w < 900;
-    const ring = phone && word()?.getBoundingClientRect(), top = shutter.getBoundingClientRect().top - shutter.scrollTop, beside = ring && w - ring.right > 84;
+    const ring = phone && word()?.getBoundingClientRect(), top = shutter.getBoundingClientRect().top - shutter.scrollTop, beside = ring && w - ring.right > 84 && !crowded(ring);
+    box.style.visibility = phone && !beside ? 'hidden' : ''; // on a phone it only shows where it covers no words
     size = phone ? (beside ? 350 : Math.min(h * 0.5, w)) : Math.min(h * 1.08, w * 0.54);
     const put = (at, x, y) => { at.x = x; at.y = y; };
     if (beside) { put(home, ring.right + 14, ring.bottom - top - ring.height * 0.3); put(anchor, ring.right + 300, ring.bottom - top - ring.height * 1.6); }

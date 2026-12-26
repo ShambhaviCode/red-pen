@@ -1,5 +1,4 @@
 import { check, toAsk, taxOnTop } from './check.js';
-import { split, corrected } from './split.js';
 import { drawCard, confetti } from './card.js';
 import { SAMPLES } from './samples.js';
 import { mark, clear, stop } from './pen.js';
@@ -13,9 +12,12 @@ import { $, h, env, api, toast, nudge, reveal, still, wait, alertUser, money as 
 import { ALL_COUNTRIES, currencyOf, countryName, ownName, isRtl, INDIAN } from './world.js';
 import { firstPlace, worldPicker } from './worldpick.js';
 import { setLanguage, t } from './i18n.js';
-import { limitLine, watchLimit, budgetBox, lateRefunds, calendar, exportBills, bankBox, payBox, payTo, payWords, showQr, voiceNote, theirReply, ratesFrom } from './extras.js';
+import { limitLine, watchLimit, budgetBox, lateRefunds, calendar, exportBills, bankBox, voiceNote, theirReply, ratesFrom } from './extras.js';
 import { limits } from './money.js';
 import { weeklyBox } from './cowork.js';
+import { openCalc } from './calc.js';
+import { openPayday } from './payday.js';
+import { openWait, waitOver, addWait } from './wait.js';
 import { step, compareBox, goalBox, planBox, leakBox, savedHead, savedWords } from './save.js';
 import { tear, correct, roll } from './paper.js';
 import { readAloud, setupReader, warm, VOICED } from './reader.js';
@@ -155,7 +157,7 @@ function editLine(ref) {
 }
 
 function recheck() {
-  Object.assign(now, { words: {}, says: {}, party: null, payLine: null });
+  Object.assign(now, { words: {}, says: {}, named: false, payLine: null });
   drawBill();
   result(++job);
 }
@@ -572,7 +574,7 @@ function askBox() {
     h('form', { onsubmit: (e) => { e.preventDefault(); field.value.trim() ? send(field.value.trim()) : nudge(field, 'Type your question first.'); } }, field, h('button', { class: 'plate' }, 'Ask'), mic), out, h('button', { class: 'quiet chat-link', onclick: () => openTalk('pen') }, 'Chat with the pen'));
 }
 
-// ---- Refunds, sharing and splitting ---------------------------------------------------------
+// ---- Refunds and the card you can send ------------------------------------------------------
 function payLine(off, full) {
   const el = now.payLine ||= h('div', { class: 'pay-line' }, h('span', {}, 'Amount to pay'), h('s', { 'data-raw': true }), h('b', { 'data-raw': true, 'aria-live': 'polite' }));
   el.children[1].textContent = off > 0 ? money(full) : '';
@@ -584,14 +586,14 @@ function doneBox() {
   const again = h('button', { class: 'quiet', onclick: goHome }, 'Check another bill');
   if (now.stage === 'before') {
     const off = kept(), full = now.bill.total ?? now.itemsTotal, canCompare = online && !rival;
-    if (now.more) now.more.replaceChildren(...[canCompare ? h('button', { class: 'plate white', onclick: findRival }, 'Compare another app') : null, again].filter(Boolean));
+    if (now.more) now.more.replaceChildren(...[canCompare ? h('button', { class: 'plate white', onclick: findRival }, 'Compare another app') : null, online ? h('button', { class: 'plate white', onclick: () => { addWait([{ name: now.bill.shop, amount: price(), currency: now.bill.currency }]); openWait(); } }, 'Wait a day') : null, again].filter(Boolean));
     return h('section', { class: 'done-box pay-box' }, payLine(off, full),
       off > 0 ? h('button', { class: 'plate', onclick: () => settle(off, 'kept') }, `Keep ${tidy(off)}`) : h('button', { class: 'plate white', onclick: () => settle(0, 'kept') }, 'Pay as it is'));
   }
-  return h('section', { class: 'done-box' }, h('h3', {}, total > 0 ? (online ? 'Did they refund it?' : 'Did they fix it?') : 'Paying with friends?'),
+  return h('section', { class: 'done-box' }, h('h3', {}, total > 0 ? (online ? 'Did they refund it?' : 'Did they fix it?') : 'Nothing to ask for here.'),
     h('div', { class: 'row-buttons' }, ...(total > 0
       ? [h('button', { class: 'plate', onclick: () => settle(total) }, online ? 'Yes, refunded' : 'Yes, they fixed it'), h('button', { class: 'plate white', onclick: () => asked(total) }, 'I’ve asked, remind me'), h('button', { class: 'plate white', onclick: () => settle(0) }, 'Not this time')]
-      : [h('button', { class: 'plate', onclick: () => settle(0) }, 'Split it')]), again));
+      : [h('button', { class: 'plate', onclick: () => settle(0) }, 'Save this bill')]), again));
 }
 
 const REMIND_DAYS = 5;
@@ -608,26 +610,19 @@ function settle(saved, how = 'back') {
   saved = cents(saved);
   const full = bill.total ?? now.itemsTotal, due = cents(full - saved);
   const mineKept = how === 'kept', open = mineKept ? ticked() : now.flags.filter((f) => f.amount > 0 && !f.fine);
-  const lines = corrected(bill, open, saved > 0);
-  const party = now.party ||= { people: ['You'], byItem: false, eaters: bill.items.map(() => []), named: false };
   spike.put({ id: now.id, at: Date.now(), bill, sample: now.sample, changed: now.changed, saved, how, stage: mineKept ? 'before' : 'paid', gone: saved > 0 ? open.map((f) => f.ref) : [] });
   rival = null;
   count();
   watchLimit(bill.currency);
   $('paper').querySelectorAll('.line').forEach((l) => l.classList.toggle('struck', saved > 0 && open.some((f) => f.ref === l.dataset.ref)));
 
-  const canvas = h('canvas', { role: 'img' }), peopleBox = h('div', { class: 'people' }), modeBox = h('div'), sharesBox = h('div');
-  const shares = () => split({ total: due, items: lines, eaters: party.byItem ? party.eaters : [], people: party.people.length, digits: digits(bill.currency) });
-  const blurb = () => {
-    const n = party.people.length, each = shares(), even = !party.byItem;
-    const foot = n > 1 ? (even ? `Split ${n} ways, ${money(each[0])} each` : `Split ${n} ways by what we had`) : 'Check yours before you pay';
-    return saved > 0 ? { top: mineKept ? (n > 1 ? 'We saved' : 'I saved') : n > 1 ? 'We got back' : 'I got back', big: tidy(saved), foot } : { top: n > 1 ? 'Splitting' : 'Checked', big: tidy(due), foot };
-  };
+  const canvas = h('canvas', { role: 'img' });
+  const blurb = () => (saved > 0 ? { top: mineKept ? 'I saved' : 'I got back', big: tidy(saved), foot: 'Check yours before you pay' } : { top: 'Checked', big: tidy(due), foot: 'Check yours before you pay' });
   const paintCard = () => {
     const words = blurb(), worst = (saved > 0 ? open : now.flags.filter((f) => f.amount > 0)).slice().sort((a, b) => b.amount - a.amount).slice(0, 3);
     const nameOf = (f) => { const [k, i] = f.ref.split(':'); return k === 'item' ? bill.items[i].name : k === 'charge' ? bill.charges[i].name : k === 'total' ? 'Added up wrong' : 'Subtotal'; };
     canvas.setAttribute('aria-label', `Card: ${words.top} ${words.big}. ${words.foot}.`);
-    return drawCard(canvas, { ...words, shop: party.named ? bill.shop : bill.online ? 'My online order' : 'My bill', lines: saved > 0 ? worst.map((f) => ({ name: nameOf(f), amount: money(f.amount) })) : [] });
+    return drawCard(canvas, { ...words, shop: now.named ? bill.shop : bill.online ? 'My online order' : 'My bill', lines: saved > 0 ? worst.map((f) => ({ name: nameOf(f), amount: money(f.amount) })) : [] });
   };
   const words = () => { const b = blurb(); return `${b.top} ${b.big}${saved > 0 ? ' after checking the bill with Red Pen' : ''}. ${b.foot}.`; };
   const blob = async () => { await paintCard(); return new Promise((ok) => canvas.toBlob(ok, 'image/png')); };
@@ -646,53 +641,16 @@ function settle(saved, how = 'back') {
     toast('This browser can’t send pictures directly, so the card is in your downloads.');
   };
 
-  const paintPeople = () => {
-    const name = h('input', { type: 'text', maxlength: 24, placeholder: 'Add a friend', 'aria-label': 'Friend’s name', enterkeyhint: 'done' });
-    peopleBox.replaceChildren(...party.people.map((p, i) => h('span', { class: `person${i ? '' : ' me'}` }, p, i ? h('button', { type: 'button', 'aria-label': `Remove ${p}`, onclick: () => {
-      party.people.splice(i, 1);
-      party.eaters = party.eaters.map((e) => e.filter((x) => x !== i).map((x) => (x > i ? x - 1 : x)));
-      paintSplit();
-    } }, '×') : null)),
-    h('form', { class: 'add-person', onsubmit: (e) => {
-      e.preventDefault();
-      const v = name.value.trim();
-      if (!v) return nudge(name, 'Type a name first.');
-      if (party.people.length >= 12) return toast('Up to 12 people.', true);
-      party.people.push(v);
-      paintSplit();
-      peopleBox.querySelector('input').focus();
-    } }, name, h('button', { class: 'plate small' }, 'Add')));
-  };
-  const paintSplit = () => {
-    paintPeople();
-    const many = party.people.length > 1;
-    modeBox.replaceChildren(...(!many ? [] : [
-      h('div', { class: 'switch', role: 'group', 'aria-label': 'How to split' }, ...[[false, 'Evenly'], [true, 'By what we had']].map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(party.byItem === v), onclick: () => { party.byItem = v; paintSplit(); } }, t))),
-      party.byItem ? h('ul', { class: 'who' }, ...bill.items.map((it, n) => (lines[n] > 0 ? h('li', {}, h('span', {}, it.name), ...party.people.map((p, i) => h('button', { type: 'button', 'aria-pressed': String(party.eaters[n].includes(i)), onclick: () => {
-        const e = party.eaters[n];
-        party.eaters[n] = e.includes(i) ? e.filter((x) => x !== i) : [...e, i];
-        paintSplit();
-      } }, p))) : null))) : null,
-      party.byItem ? h('p', { class: 'fine', style: 'margin:0 0 14px' }, 'Nobody picked means everybody shares it. Fees and tax follow what each person had.') : null].filter(Boolean)));
-    const each = shares();
-    sharesBox.replaceChildren(h('ul', { class: 'shares' }, ...party.people.map((p, i) => h('li', {}, h('b', {}, p), h('span', { class: 'num' }, money(each[i])),
-      i ? h('button', { class: 'plate small', 'aria-label': `Send ${p} their share`, onclick: () => share(`Hi ${p}, your share of ${bill.shop} is ${money(each[i])}.${saved > 0 ? ` That’s after ${mineKept ? `taking ${money(saved)} off` : `getting ${money(saved)} back`}.` : ''}${payWords(bill.currency, each[i])}`) }, 'Send') : null,
-      i && payTo(bill.currency).ready && each[i] > 0 ? h('button', { class: 'plate small', 'aria-label': `QR code for ${p}`, onclick: () => showQr(p, each[i], bill.currency, bill.shop) }, 'QR') : null))),
-      many ? payBox(bill.currency, paintSplit) : '');
-    paintCard();
-  };
-
   const named = h('input', { type: 'checkbox' });
-  named.checked = party.named;
-  named.onchange = () => { party.named = named.checked; paintCard(); };
-  const head = h('div', {}, saved > 0 ? h('div', { class: 'stamp' }, mineKept ? 'Saved' : 'Refunded') : null, h('h2', {}, saved > 0 ? (mineKept ? `You kept ${money(saved)}.` : `You got ${money(saved)} back.`) : `${money(due)} to pay`), saved > 0 ? verdict(mineKept ? 'kept' : 'refunded') : null);
+  named.checked = Boolean(now.named);
+  named.onchange = () => { now.named = named.checked; paintCard(); };
+  const head = h('div', {}, saved > 0 ? h('div', { class: 'stamp' }, mineKept ? 'Saved' : 'Refunded') : null, h('h2', {}, saved > 0 ? (mineKept ? `You kept ${money(saved)}.` : `You got ${money(saved)} back.`) : `${money(due)} ${mineKept ? 'to pay' : 'paid'}`), saved > 0 ? verdict(mineKept ? 'kept' : 'refunded') : null);
   $('side').replaceChildren(h('section', { class: 'settle' }, head,
     h('div', { class: 'card-row' }, canvas, h('div', {},
       h('div', { class: 'row-buttons' }, h('button', { class: 'plate', onclick: send }, 'Send the card'), h('button', { class: 'plate white', onclick: save }, 'Save it')),
       h('label', { class: 'tick' }, named, bill.online ? 'Show the company’s name' : 'Show the shop’s name'))),
-    h('h3', {}, 'Split it'), peopleBox, modeBox, sharesBox,
-    h('div', { class: 'row-buttons' }, h('button', { class: 'plate', onclick: () => openSpike(now.id) }, saved > 0 ? 'Add it to my savings' : 'See my savings'), h('button', { class: 'quiet', onclick: () => { now.party = party; result(job, mineKept); } }, 'Back to the bill'), h('button', { class: 'quiet', onclick: goHome }, 'Check another'))));
-  paintSplit();
+    h('div', { class: 'row-buttons' }, h('button', { class: 'plate', onclick: () => openSpike(now.id) }, saved > 0 ? 'Add it to my savings' : 'See my savings'), h('button', { class: 'quiet', onclick: () => result(job, mineKept) }, 'Back to the bill'), h('button', { class: 'quiet', onclick: goHome }, 'Check another'))));
+  paintCard();
   $('side').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' });
   if (saved > 0) { setTimeout(() => mine === job && confetti(head), 260); tell(mineKept ? `You kept ${money(saved)}. That’s how it’s done.` : `You got ${money(saved)} back. That’s how it’s done.`); }
 }
@@ -729,7 +687,7 @@ async function start({ id, bill, sample = null, photo = null, changed = false, s
   $('rivalNote').hidden = true;
   hush();
   stop();
-  now = { id, bill, sample, photo, changed, stage: when, words: {}, says: {}, flags: [], party: null };
+  now = { id, bill, sample, photo, changed, stage: when, words: {}, says: {}, flags: [], named: false };
   await ready;
   if (mine !== job) return;
   if (sample) newSlip(live ? 'sample' : 'demo'); else if (again) newSlip('again');
@@ -960,6 +918,10 @@ $('sayBill').onclick = async () => {
   } catch (err) { toast(micProblem(err), true); }
 };
 $('stage').querySelectorAll('button').forEach((b) => { b.onclick = () => setStage(b.dataset.stage); });
+$('openCalc').onclick = $('openSums').onclick = openCalc;
+$('openPayday').onclick = () => openPayday(true);
+$('openWait').onclick = () => openWait(true);
+$('openLimit').onclick = () => { openSpike(); const box = $('spikeBody').querySelector('.budgets'); box?.scrollIntoView({ block: 'center' }); box?.querySelector('input')?.focus({ preventScroll: true }); };
 $('openSpike').onclick = () => { openSpike(); const total = savedWords(); tell(total ? `You’ve saved ${total} so far. Keep going.` : 'Nothing saved yet. Show me a bill and we’ll start.', 'spike'); };
 $('photoClip').onclick = () => $('photoView').showModal();
 const openSample = (id) => start({ id: `sample-${id}`, sample: id, bill: structuredClone(SAMPLES[id].bill) });
@@ -981,12 +943,15 @@ const ACTIONS = {
   language: (code) => place('lang', code),
   savings: () => openSpike(),
   subscriptions: () => openSubs(),
+  payday: () => openPayday(true),
+  wait: () => openWait(),
+  calculator: () => openCalc(),
   sample: (which) => openSample(SAMPLES[which] ? which : 'mumbai'),
   add_bill: () => openAdd(),
   read_aloud: () => (now?.flags && document.body.dataset.view === 'counter' ? readBillAloud() : toast('Open a bill first, then I can read it out.')),
 };
 setupTalk({ act: (name, value) => ACTIONS[name]?.(value), voiceOn, hush, voice, talk, limits, current: () => (document.body.dataset.view === 'counter' && now?.flags ? now : null) });
-ready.then(() => { if (lang !== 'en') setLanguage(lang); lateRefunds(); renewalsSoon(); setupGuide(); });
+ready.then(() => { if (lang !== 'en') setLanguage(lang); lateRefunds(); renewalsSoon(); waitOver(); setupGuide(); });
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dropping'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });

@@ -1,7 +1,6 @@
-// Limits, bank match, payment codes and voice notes: the parts that sit around a checked bill.
-import { $, h, env, api, toast, money, store, alertUser, nudge } from './kit.js';
+// Limits, bank match and voice notes: the parts that sit around a checked bill.
+import { $, h, env, api, toast, money, store, alertUser, nudge, remindMe, saveFile } from './kit.js';
 import { limits, setLimit, spent, against, waiting, parseDebit, asCsv } from './money.js';
-import { METHODS, methodFor, payload } from './pay.js';
 import { currencyOf } from './world.js';
 import { CURRENCIES, currencyName, digits, roundTo, readNumber } from './currency.js';
 import { convert } from './rates.js';
@@ -13,7 +12,6 @@ const real = () => spike.all().filter((b) => !env.live || !b.sample);
 const num = (v, cur) => readNumber(v, digits(cur)) ?? NaN;
 /** The rate feed asks for this link wherever its numbers are shown. */
 export const ratesFrom = () => h('a', { class: 'rates', href: 'https://www.exchangerate-api.com', target: '_blank', rel: 'noopener' }, 'Rates By Exchange Rate API');
-const save = (name, blob) => { const url = URL.createObjectURL(blob), a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); };
 
 // ---- Limits ---------------------------------------------------------------------------------
 /** A line for the result screen: what paying this bill does to the month. */
@@ -66,11 +64,8 @@ export function lateRefunds() {
   const late = waiting(real()).filter((b) => b.late);
   if (late.length) alertUser('A refund is late.', late.length === 1 ? `${money(late[0].asked.amount, late[0].bill.currency)} from ${late[0].bill.shop} hasn’t arrived.` : `${late.length} refunds haven’t arrived yet.`);
 }
-export function calendar(b) {
-  const day = (t) => new Date(t).toLocaleDateString('en-CA').replaceAll('-', ''), clean = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\s+/g, ' ');
-  save('refund-reminder.ics', new Blob([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Red Pen//EN', 'BEGIN:VEVENT', `UID:${b.id}@redpen`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${day(b.asked.due)}`, `DTEND;VALUE=DATE:${day(b.asked.due + 864e5)}`, `SUMMARY:${clean(`Did ${money(b.asked.amount, b.bill.currency)} come back from ${b.bill.shop}?`)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')], { type: 'text/calendar' }));
-}
-export const exportBills = () => save('red-pen-bills.csv', new Blob([`\ufeff${asCsv(spike.all())}`], { type: 'text/csv' }));
+export const calendar = (b) => remindMe('refund-reminder.ics', { id: b.id, day: new Date(b.asked.due).toLocaleDateString('en-CA'), title: `Did ${money(b.asked.amount, b.bill.currency)} come back from ${b.bill.shop}?` });
+export const exportBills = () => saveFile('red-pen-bills.csv', new Blob([`\ufeff${asCsv(spike.all())}`], { type: 'text/csv' }));
 
 // ---- Bank message ---------------------------------------------------------------------------
 export function bankBox(bill) {
@@ -95,41 +90,6 @@ export function bankBox(bill) {
   return h('details', { class: 'bank' }, h('summary', {}, 'Check what the bank took'), form);
 }
 
-// ---- Getting paid back ----------------------------------------------------------------------
-const PAY = 'redpen.pay.v1';
-const mine = () => { try { return JSON.parse(store.get(PAY)) || {}; } catch { return {}; } };
-export function payTo(currency) {
-  const method = methodFor(currency), all = mine(), to = all[method] || '';
-  if (!method) return { method, ready: false };
-  return { method, ...METHODS[method], to, name: all.name || '', ready: METHODS[method].ok(to) && (method === 'paypal' || Boolean(all.name)) };
-}
-/** The line added to a friend's message, so they can pay without scanning. */
-export function payWords(currency, amount) {
-  const p = payTo(currency);
-  if (!p.ready) return '';
-  return p.method === 'upi' ? ` You can pay by UPI to ${p.to}.` : p.method === 'sepa' ? ` My IBAN is ${p.to}, name ${p.name}.` : ` You can pay here: ${payload('paypal', { to: p.to, amount, currency })}`;
-}
-export function payBox(currency, redraw) {
-  if (!methodFor(currency)) return '';
-  const p = payTo(currency), who = h('input', { value: p.name, maxlength: 60, autocomplete: 'name' }), to = h('input', { value: p.to, maxlength: 64, placeholder: p.hint, autocapitalize: 'off', spellcheck: 'false' });
-  return h('details', { class: 'bank', open: false }, h('summary', {}, p.ready ? `Friends can pay you by ${p.name && p.method === 'sepa' ? 'bank transfer' : METHODS[p.method].name === 'Bank transfer' ? 'bank transfer' : METHODS[p.method].name}` : 'Let friends pay you with a QR code'),
-    h('form', { class: 'pay-form', onsubmit: (e) => {
-      e.preventDefault();
-      const v = to.value.trim();
-      if (v && !p.ok(v)) return toast(p.method === 'upi' ? 'That UPI ID doesn’t look right. It’s usually name@bank.' : p.method === 'sepa' ? 'That IBAN has a mistake in it. Check each character.' : 'Use only the name after paypal.me/.', true);
-      if (v && p.method !== 'paypal' && !who.value.trim()) return toast('Add the name on the account.', true);
-      store.set(PAY, JSON.stringify({ ...mine(), [p.method]: v, name: who.value.trim() }));
-      redraw();
-    } }, p.method === 'paypal' ? null : h('label', {}, 'Name on the account', who), h('label', {}, p.label, to), h('button', { class: 'plate white' }, 'Save'),
-    h('p', { class: 'fine' }, 'Saved on this device only. Red Pen never touches the money: the code opens in your friend’s own banking app.')));
-}
-export async function showQr(friend, amount, currency, note) {
-  const p = payTo(currency), { qrSvg } = await import('./qr.js');
-  $('qrBody').replaceChildren(h('h2', {}, h('span', { 'data-raw': true }, friend)), h('div', { class: 'qr', html: qrSvg(payload(p.method, { to: p.to, name: p.name, amount, currency, note })) }),
-    h('div', { class: 'qr-sum', 'data-raw': true }, money(amount, currency)), h('p', {}, p.method === 'upi' ? 'Scan with any UPI app.' : p.method === 'sepa' ? 'Scan with a European banking app.' : 'Scan to open PayPal.'), h('p', { class: 'fine' }, 'Check the name and amount in the app before paying.'));
-  $('qr').showModal();
-}
-
 // ---- A voice note in your own voice ---------------------------------------------------------
 export const CONSENT = 'This is my own voice, and I agree to Red Pen using it to make this voice note.';
 let voice = null; // kept in memory only, and gone when the page closes
@@ -149,7 +109,7 @@ export function voiceNote(words, lang, share) {
       body.replaceChildren(h('h2', {}, 'Your voice note'), h('audio', { controls: true, src: URL.createObjectURL(file) }), h('p', { class: 'fine' }, 'Made with AI from your voice. Tell people that if they ask.'),
         h('div', { class: 'row-buttons' }, h('button', { class: 'plate', type: 'button', onclick: async () => {
           if (navigator.canShare?.({ files: [file] })) { try { return await navigator.share({ files: [file] }); } catch (err) { if (err.name === 'AbortError') return; } }
-          save('ai-voice-note.mp3', file);
+          saveFile('ai-voice-note.mp3', file);
           toast('Saved to your downloads. Attach it in the support chat.');
         } }, 'Send it'), h('button', { class: 'quiet', type: 'button', onclick: () => { voice = null; ask(); } }, 'Record again')));
     } catch (err) { voice = null; ask(); toast(err.message, true); }

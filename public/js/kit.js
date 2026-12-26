@@ -1,6 +1,8 @@
 // Small shared helpers. env holds what every part of the page needs to know.
 export const env = { live: false, moods: false, calls: false, lang: 'en', country: 'IN', work: () => {} };
 export const $ = (id) => document.getElementById(id);
+/** For dates: English follows the country, so India reads 1 January and not January 1. */
+export const locale = () => (env.lang === 'en' ? `en-${env.country}` : env.lang);
 export const still = matchMedia('(prefers-reduced-motion: reduce)');
 export const wait = (ms) => new Promise((r) => setTimeout(r, still.matches ? 0 : ms));
 export const store = {
@@ -59,7 +61,10 @@ export function reveal(el, text) {
 }
 
 import { money } from './currency.js';
+import { calendarText } from './ics.js';
 export { money };
+/** Whole amounts without the .00, for plans and big numbers. */
+export const tidy = (n, cur) => money(n, cur).replace(/[.,]00(?=\D*$)/, '');
 export const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg>';
 export const BARS = '<span class="bars"><i></i><i></i><i></i></span>';
 
@@ -69,3 +74,11 @@ export async function alertUser(title, body) {
   if (globalThis.Notification?.permission !== 'granted') return;
   try { (await navigator.serviceWorker.register('sw.js')).showNotification(title, { body, tag: title }); } catch { try { new Notification(title, { body }); } catch { /* the message on the page is enough */ } }
 }
+
+export function saveFile(name, blob) {
+  const url = URL.createObjectURL(blob), a = h('a', { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+/** A calendar file for one reminder. */
+export const remindMe = (name, what) => saveFile(name, new Blob([calendarText(what)], { type: 'text/calendar' }));

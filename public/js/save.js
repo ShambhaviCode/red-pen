@@ -67,7 +67,7 @@ export function goalBox(redraw) {
   return box;
 }
 
-async function moveIt(g, amount) {
+export async function moveIt(g, amount) {
   const method = methodFor(g.currency), code = payload(method, { to: g.to, name: g.who, amount, currency: g.currency, note: g.name }), { qrSvg } = await import('./qr.js');
   $('qrBody').replaceChildren(h('h2', {}, 'Move it to savings'), h('div', { class: 'qr', html: qrSvg(code) }), h('div', { class: 'qr-sum', 'data-raw': true }, money(amount, g.currency)),
     method === 'upi' ? h('a', { class: 'plate', href: code }, 'Open my UPI app') : h('p', {}, 'Scan with a European banking app.'), h('p', { class: 'fine' }, 'Check the name and amount in the app before paying.'));

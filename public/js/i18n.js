@@ -86,17 +86,17 @@ export function setLanguage(next) {
 
 /** The headline moves as one sentence, because word order differs. The brackets mark the word to circle. */
 const HEADLINE = {
-  hi: '[बिल] दिखाइए।', bn: '[বিল] দেখান।', ta: '[பில்லைக்] காட்டுங்கள்.', te: '[బిల్లు] చూపించండి.', mr: '[बिल] दाखवा.', gu: '[બિલ] બતાવો.', kn: '[ಬಿಲ್] ತೋರಿಸಿ.', ml: '[ബിൽ] കാണിക്കൂ.', pa: '[ਬਿੱਲ] ਦਿਖਾਓ।', od: '[ବିଲ୍] ଦେଖାନ୍ତୁ।', ur: '[بل] دکھائیں۔',
-  es: 'Muéstrame la [cuenta].', fr: 'Montre-moi la [facture].', pt: 'Me mostre a [conta].', de: 'Zeig mir die [Rechnung].', it: 'Fammi vedere il [conto].', id: 'Tunjukkan [tagihannya].', ja: '[請求書]を見せて。', ar: 'أرني [الفاتورة].',
+  hi: 'पैसे उसी के, जो [चुना]।', bn: 'দাম শুধু তার, যা [বেছেছেন]।', ta: 'பணம் [கேட்டதற்கு] மட்டும்.', te: 'డబ్బు [ఎంచుకున్న] వాటికే.', mr: 'पैसे त्याचेच, जे [निवडलं].', gu: 'પૈસા એના જ, જે [પસંદ કર્યું].', kn: 'ಹಣ [ಕೇಳಿದ್ದಕ್ಕೆ] ಮಾತ್ರ.', ml: 'പണം [ചോദിച്ചതിന്] മാത്രം.', pa: 'ਪੈਸੇ ਉਸੇ ਦੇ, ਜੋ [ਚੁਣਿਆ]।', od: 'ଦାମ କେବଳ ତାହାର, ଯାହା [ବାଛିଛନ୍ତି]।', ur: 'پیسے اسی کے، جو [چنا]۔',
+  es: 'Paga solo lo que [elegiste].', fr: 'Paie ce que tu as [choisi].', pt: 'Pague só o que [escolheu].', de: 'Zahl nur, was du [gewählt] hast.', it: 'Paga solo ciò che hai [scelto].', id: 'Bayar yang kamu [pilih] saja.', ja: '[選んだもの]だけ払おう。', ar: 'ادفع فقط مقابل ما [اخترته].',
 };
 const h1 = document.querySelector('h1'), inEnglish = h1.innerHTML;
 async function headline() {
-  const mine = lang, line = HEADLINE[lang] || await t('Show me the [bill].');
+  const mine = lang, line = HEADLINE[lang] || await t('Pay for what you [chose].');
   if (mine !== lang) return;
   const [, before, word, after] = line.match(/^(.*)\[(.+)\](.*)$/) || [];
   h1.innerHTML = inEnglish;
   h1.className = h1.style = h1.dir = '';
-  if (lang === 'en' || !word || line === 'Show me the [bill].') return;
+  if (lang === 'en' || !word || line === 'Pay for what you [chose].') return;
   const ring = h1.querySelector('.ring'), svg = ring.querySelector('svg');
   const end = /^\p{P}+$/u.test(after) ? after : ''; // a full stop stays beside its word
   ring.replaceChildren(word + end, svg);

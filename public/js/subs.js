@@ -1,10 +1,10 @@
 // Subscriptions and budget: what the small monthly charges add up to, what to cut, and when the next one hits.
-import { $, h, env, api, toast, money, alertUser, nudge, store, MIC } from './kit.js';
+import { $, h, env, api, toast, money, alertUser, nudge, store, locale, remindMe } from './kit.js';
 import { limits, setLimit, spent } from './money.js';
 import { cleanSubs, subTotals, perYear, nextRenewal, daysUntil, readSubs } from './subsmaths.js';
 import { currencyOf } from './world.js';
 import { digits, readNumber } from './currency.js';
-import { record, micProblem } from './voice.js';
+import { micButton } from './mic.js';
 import * as spike from './spike.js';
 
 const KEY = 'redpen.subs.v1', DAY = 864e5, day = (n) => new Date(Date.now() + n * DAY).toLocaleDateString('en-CA');
@@ -30,16 +30,10 @@ const add = (list) => {
   draw();
 };
 const change = (s, what) => { Object.assign(s, what); save(); draw(); };
-const dateWords = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(env.lang, { day: 'numeric', month: 'short' });
+const dateWords = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 
 /** A calendar entry two days before the money goes. */
-function remind(s, on) {
-  const plain = (d) => d.replaceAll('-', ''), at = new Date(Date.parse(on) - 2 * DAY).toISOString().slice(0, 10), after = new Date(Date.parse(at) + DAY).toISOString().slice(0, 10), clean = (t) => t.replace(/[\\;,]/g, '\\$&');
-  const file = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Red Pen//EN', 'BEGIN:VEVENT', `UID:${s.id}@redpen`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${plain(at)}`, `DTEND;VALUE=DATE:${plain(after)}`, `SUMMARY:${clean(`${s.name} renews in 2 days for ${money(s.amount, s.currency)}. Still using it?`)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Red Pen', 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const url = URL.createObjectURL(new Blob([file], { type: 'text/calendar' })), a = h('a', { href: url, download: 'renewal-reminder.ics' });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-}
+const remind = (s, on) => remindMe('renewal-reminder.ics', { id: s.id, day: new Date(Date.parse(on) - 2 * DAY).toISOString().slice(0, 10), title: `${s.name} renews in 2 days for ${money(s.amount, s.currency)}. Still using it?` });
 
 async function cancelNote(s, button) {
   const ask = `Please cancel my ${s.name} subscription (${money(s.amount, s.currency)} ${EACH[s.every]}), switch off automatic renewal, and confirm it in writing.`;
@@ -85,10 +79,9 @@ function budget(cur, month) {
     } }, field, h('span', { 'data-raw': true }, cur), h('button', { class: 'plate small' }, 'Set')));
 }
 
-let stop = null;
 function adder() {
   const field = h('input', { type: 'text', maxlength: 600, autocomplete: 'off', placeholder: 'AI app 1,999 a month, cloud 7,800 a year', 'aria-label': 'Your subscriptions' }), file = h('input', { type: 'file', accept: 'image/*', hidden: true });
-  const go = h('button', { class: 'plate' }, 'Add'), mic = h('button', { class: 'mic', type: 'button', 'aria-label': 'Say them instead', 'aria-pressed': 'false', html: MIC }), shot = h('button', { class: 'quiet', type: 'button', onclick: () => file.click() }, 'Add a screenshot of my app store’s list');
+  const go = h('button', { class: 'plate' }, 'Add'), mic = micButton('Say them instead', (said) => { field.value = said; send({ text: said }); }), shot = h('button', { class: 'quiet', type: 'button', onclick: () => file.click() }, 'Add a screenshot of my app store’s list');
   const home = currencyOf(env.country);
   const send = async (what) => {
     go.disabled = true;
@@ -101,21 +94,6 @@ function adder() {
       add(found);
       toast(found.length === 1 ? `${found[0].name} added.` : `${found.length} subscriptions added.`);
     } catch (err) { toast(err.message, true); go.disabled = false; go.textContent = 'Add'; }
-  };
-  const hush = async () => {
-    const end = stop; stop = null;
-    mic.setAttribute('aria-pressed', 'false');
-    try {
-      const clip = await end(), res = await fetch('api/dictate', { method: 'POST', headers: { 'Content-Type': clip.type }, body: clip }), data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'The server did not answer. Try again.');
-      field.value = data.text;
-      send({ text: data.text });
-    } catch (err) { toast(micProblem(err), true); }
-  };
-  mic.onclick = async () => {
-    if (stop) return hush();
-    if (!env.live) return toast('Speaking needs the live app with a Sarvam key. Type them instead.');
-    try { stop = await record({ onLevel: (v) => mic.style.setProperty('--loud', v), onLimit: hush }); mic.setAttribute('aria-pressed', 'true'); } catch (err) { toast(micProblem(err), true); }
   };
   file.onchange = async () => {
     const f = file.files[0];
@@ -141,6 +119,7 @@ function draw() {
     t.cut ? h('p', { class: 'cut-line' }, t.cut === 1 ? `If you cancel it, you save ${money(t.cutYear, cur)} every year.` : `If you cancel these ${t.cut}, you save ${money(t.cutYear, cur)} every year.`) : null,
     adder(),
     subs.length ? h('ul', { class: 'subs' }, ...sorted.map(row)) : h('button', { class: 'plate white', type: 'button', onclick: () => openSubs(true) }, 'Show me an example'),
+    subs.length ? h('button', { class: 'quiet', type: 'button', onclick: () => { remindMe('check-subscriptions.ics', { id: 'subs-check', day: day(90), rule: 'FREQ=MONTHLY;INTERVAL=3', title: 'Go through your subscriptions. Keep or cut?' }); toast('Open the file to add it to your calendar. It repeats every 3 months.'); } }, 'Remind me to check them every 3 months') : null,
     subs.some((s) => s.example) ? h('p', { class: 'fine' }, 'These five are made up. They disappear when you add your own.') : null,
     budget(cur, t.month),
     subs.length && env.country === 'IN' ? h('p', { class: 'fine' }, 'In India, your bank has to tell you at least 24 hours before an automatic payment, and has to let you opt out of it. ', h('a', { href: 'https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13374', target: '_blank', rel: 'noopener' }, 'Reserve Bank of India, 2026')) : null,

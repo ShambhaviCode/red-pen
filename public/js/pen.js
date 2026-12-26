@@ -42,6 +42,7 @@ export async function mark(paper, targets, onMark = () => {}) {
   const pen = document.createElement('div');
   pen.className = 'pen';
   pen.innerHTML = PEN;
+  pen.style.opacity = 0; // hidden until the first stroke has somewhere to start
   paper.append(svg, pen);
 
   const width = paper.offsetWidth;

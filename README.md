@@ -186,4 +186,4 @@ npm run live              # calls the Sarvam products for real
 
 <sub>The pen is modelled in [three.js](https://github.com/mrdoob/three.js). Red Pen also uses [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), [PDF.js](https://github.com/mozilla/pdf.js) and [ExchangeRate-API](https://www.exchangerate-api.com). Sample bills and companies are made up.</sub>
 
-<p align="center">Built with care by Shambhavi for the Sarvam Year-End Hackathon</p>
+<p align="center">Built by Shambhavi for the Sarvam Year-End Hackathon</p>

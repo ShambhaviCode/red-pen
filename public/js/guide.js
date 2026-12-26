@@ -3,6 +3,7 @@
 import { $, h, env, api, store, BARS } from './kit.js';
 import { VOICED } from './reader.js';
 import { say, hush, unlock } from './voice.js';
+import { parts } from './earmaths.js';
 import { t } from './i18n.js';
 import { isRtl } from './world.js';
 
@@ -42,7 +43,7 @@ async function perform(text, code, mine, clip) {
   if (!env.live || !VOICED.includes(code)) return leave(7000);
   box.classList.add('loading');
   let mp3 = null;
-  try { mp3 = await clip(); } catch { /* the words are on screen */ }
+  try { mp3 = await clip(); if (Array.isArray(mp3) && !(await mp3[0])) mp3 = null; } catch { mp3 = null; /* the words are on screen */ }
   if (mine !== turn || !on) return;
   box.classList.remove('loading');
   if (mp3) {
@@ -56,13 +57,13 @@ async function perform(text, code, mine, clip) {
 
 /** One line for this moment. Reading aloud or an open window keeps the floor, unless the line is about that window. */
 export async function tell(line, about = null) {
-  const busy = () => document.body.classList.contains('reading') || [...document.querySelectorAll('dialog[open]')].some((d) => d.id !== about);
+  const busy = () => document.body.matches('.reading,.listening') || [...document.querySelectorAll('dialog[open]')].some((d) => d.id !== about);
   if (!on || busy()) return;
   const mine = ++turn, code = env.lang, text = await t(line);
   waiting = null;
   if (mine !== turn || !on || busy()) return;
   show(text, code);
-  await perform(text, code, mine, async () => (await api('speak', { text, language: code, role: 'pen' })).audio);
+  await perform(text, code, mine, async () => parts(text).map((part) => api('speak', { text: part, language: code, role: 'pen' }).then((d) => d.audio, () => null)));
 }
 
 const greetings = new Map();
@@ -100,6 +101,7 @@ export function setupGuide() {
     if (on) greet(true); else { quiet(); hush(); }
   };
   hear.onclick = () => waiting?.();
+  document.addEventListener('redpen:listen', quiet);
   // The line steps aside as soon as you scroll or press something else, so it never sits on top of a price.
   const aside = (e) => { if (!box.hidden && !box.matches('.talking,.loading') && !e.target.closest?.('.caption')) quiet(); };
   addEventListener('scroll', aside, { capture: true, passive: true });

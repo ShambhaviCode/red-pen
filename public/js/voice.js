@@ -54,6 +54,8 @@ export async function toWav(blob) {
 export const micProblem = (err) =>
   err.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it in the address bar, or type your question.'
   : err.name === 'NotFoundError' ? 'No microphone found. Type your question instead.'
+  : err.name === 'NotReadableError' ? 'Another app is using the microphone. Close it, then try again.'
+  : err instanceof DOMException ? 'The microphone didn’t open. Reload the page, or type instead.'
   : err.message;
 
 // ---- Playback: Sarvam's voices. Only the demo, which has no key, uses the device's own ----
@@ -61,26 +63,45 @@ export const micProblem = (err) =>
 const player = new Audio();
 let audio = null;
 let finish = null;
+let run = 0;
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 export function unlock() { if (audio) return; player.src = SILENCE; player.play().catch(() => {}); }
 export function hush() {
+  run++;
+  quiet();
+}
+function quiet() {
   if (audio) { player.onended = player.onerror = null; player.pause(); }
   audio = null;
   globalThis.speechSynthesis?.cancel();
   finish?.();
   finish = null;
 }
-/** Resolves true when it played to the end, false when there is no voice for the language. */
-export function say(text, lang, mp3) {
+/** Plays one clip, or several that may still be on their way. Resolves false when there is no voice for the language. */
+export async function say(text, lang, clips) {
   hush();
+  const mine = run;
+  if (document.body.classList.contains('listening')) return true; // never talks over you
   document.dispatchEvent(new Event('redpen:voice'));
+  let spoke = false;
+  for (const clip of [clips].flat()) {
+    const mp3 = await clip;
+    if (mine !== run) return true;
+    if (spoke && !mp3) break; // the start was heard, and the words are on screen
+    spoke = await play(text, lang, mp3);
+    if (mine !== run || !spoke) break;
+  }
+  return spoke;
+}
+function play(text, lang, mp3) {
+  quiet();
   return new Promise((resolve) => {
     finish = () => resolve(true);
     if (mp3) {
       audio = player;
       player.src = `data:audio/mpeg;base64,${mp3}`;
-      player.onended = player.onerror = hush;
-      player.play().catch((err) => { if (err.name !== 'AbortError') hush(); });
+      player.onended = player.onerror = quiet;
+      player.play().catch((err) => { if (err.name !== 'AbortError') quiet(); });
       return;
     }
     if (env.live) { finish = null; return resolve(false); }
@@ -89,7 +110,7 @@ export function say(text, lang, mp3) {
     const line = new SpeechSynthesisUtterance(text);
     line.lang = lang;
     line.voice = voices.find((v) => v.lang.toLowerCase().startsWith(lang)) || null;
-    line.onend = hush;
+    line.onend = quiet;
     line.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled') { finish = null; resolve(false); } };
     speechSynthesis.speak(line);
   });

@@ -7,7 +7,10 @@ import { mountPen } from './bigpen.js';
 import { openSubs, renewalsSoon, subscriptions } from './subs.js';
 import { subTotals } from './subsmaths.js';
 import { everyday } from './everyday.js';
-import { record, micProblem, say, hush } from './voice.js';
+import { say, hush } from './voice.js';
+import { hearFrom } from './mic.js';
+import { stopListening } from './listen.js';
+import { parts } from './earmaths.js';
 import { $, h, env, api, toast, nudge, reveal, still, wait, alertUser, money as inCurrency, MIC, BARS } from './kit.js';
 import { ALL_COUNTRIES, currencyOf, countryName, ownName, isRtl, INDIAN } from './world.js';
 import { firstPlace, worldPicker } from './worldpick.js';
@@ -38,7 +41,6 @@ const ready = fetch('api/health').then((r) => r.json()).then((d) => { env.live =
 // ---- State ----------------------------------------------------------------------------------
 let job = 0;          // goes up whenever a new bill starts, so late answers are dropped
 let now = null;       // { id, bill, sample, photo, flags, extraTax, words: {}, says: {} }
-let stopMic = null;
 let stage = 'before';  // before: not paid yet, so things can still be taken off. paid: get it back.
 // What was taken off the items themselves, apart from fees.
 const fixedItems = () => ticked().filter((f) => f.ref.startsWith('item')).reduce((n, f) => n + f.amount, 0);
@@ -51,6 +53,7 @@ const money = (n, cur = now.bill.currency) => inCurrency(n, cur);
 const tidy = (n) => (Number.isInteger(n) ? money(n).replace(/\.0+(?=\D*$)/, '') : money(n));
 
 function view(name) {
+  stopListening();
   if (document.body.dataset.view === name) return;
   document.body.dataset.view = name;
   const home = name === 'home';
@@ -64,8 +67,6 @@ function goHome() {
   job++;
   stop();
   hush();
-  stopMic?.().catch(() => {});
-  stopMic = null;
   view('home');
 }
 
@@ -364,6 +365,8 @@ function voice(text, language, { quiet = false, ...options } = {}) {
   if (!clips.has(key)) clips.set(key, api('speak', { text, language, ...options }).then((d) => d.audio).catch((err) => { clips.delete(key); if (!quiet) toast(err.message, true); return null; }));
   return clips.get(key);
 }
+/** The same in parts, all asked for at once, so the first sentence can play while the rest is being made. */
+const voices = (text, language, options) => parts(text).map((part) => voice(part, language, options));
 /** Fetches a voice shortly after its button appears, or at once when somebody reaches for it. One at a time, and only while it is on screen. */
 let queueing = Promise.resolve();
 function later(button, ready = button.ready) {
@@ -383,6 +386,7 @@ async function talk(button, text, code, clip) {
   talking = button;
   button.classList.add('loading');
   const mp3 = await clip();
+  if (Array.isArray(mp3)) await mp3[0];
   if (talking !== button) return;
   button.classList.replace('loading', 'talking');
   const ok = await say(text, code, mp3);
@@ -410,7 +414,7 @@ function verdict(moment) {
     return (line = { key, code: own?.[l] ? l : 'en', text: words, script: words, taped });
   };
   // Written and spoken ahead of time, so a tap starts it straight away.
-  box.ready = async () => { const d = await write(); if (!d.taped) await voice(d.script, d.code, { role: 'pen', quiet: true }); };
+  box.ready = async () => { const d = await write(); if (!d.taped) await Promise.all(voices(d.script, d.code, { role: 'pen', quiet: true })); };
   button.onclick = async () => {
     if (talking === button) return talk(button);
     button.classList.add('loading');
@@ -422,7 +426,7 @@ function verdict(moment) {
     if (quote.dataset.text !== d.text) { quote.dataset.text = d.text; quote.lang = d.code; quote.dir = dir(d.code); reveal(quote, d.text); }
     const pen = $('paper').querySelector('.pen');
     pen?.classList.add('chatty');
-    await talk(button, d.text, d.code, () => (d.taped ? recording('verdict', d.code) : voice(d.script, d.code, { role: 'pen' })));
+    await talk(button, d.text, d.code, () => (d.taped ? recording('verdict', d.code) : voices(d.script, d.code, { role: 'pen' })));
     pen?.classList.remove('chatty');
   };
   const read = h('button', { class: 'plate white', onclick: readBillAloud }, 'Read it to me');
@@ -539,43 +543,26 @@ function askBox() {
   const mic = h('button', { class: 'mic', type: 'button', html: MIC, 'aria-label': 'Ask by voice', 'aria-pressed': 'false' });
   const reply = (q, text, code, aloud) => {
     const play = h('button', { class: 'quiet' }, 'Say it aloud');
-    play.onclick = () => talk(play, text, code, () => voice(text, code));
+    play.onclick = () => talk(play, text, code, () => voices(text, code));
     out.replaceChildren(h('div', { class: 'answer' }, h('em', {}, q), h('p', { lang: code, dir: dir(code) }, text), play));
     if (aloud) play.click();
   };
-  const send = async (question, clip) => {
+  const send = async (question, aloud = false) => {
     if (!live) return toast('Your own questions need the live app with a Sarvam key. The ready-made ones work here.');
     const mine = job, l = lang, form = new FormData();
     form.set('language', l);
+    form.set('question', question);
     form.set('bill', JSON.stringify(now.bill));
     form.set('findings', now.flags.map((f) => `${f.title}: ${f.why} (${money(f.amount)})`).join('\n') || 'Nothing looked wrong.');
-    if (clip) form.set('audio', clip, 'question'); else form.set('question', question);
     out.replaceChildren(h('p', { class: 'answer' }, 'Looking at the bill'));
     try {
       const data = await api('ask', form);
-      if (mine === job) { field.value = ''; reply(data.question, data.answer, l, Boolean(clip)); }
+      if (mine === job) { field.value = ''; reply(data.question, data.answer, l, aloud); }
     } catch (err) { if (mine === job) out.replaceChildren(h('p', { class: 'answer' }, err.message)); }
   };
-  const finishMic = async () => {
-    const end = stopMic;
-    stopMic = null;
-    mic.setAttribute('aria-pressed', 'false');
-    mic.setAttribute('aria-label', 'Ask by voice');
-    field.placeholder = 'Type a question';
-    try { send('', await end()); } catch (err) { toast(micProblem(err)); }
-  };
   mic.onclick = async () => {
-    if (stopMic) return finishMic();
-    if (!live) return toast('Voice questions need the live app with a Sarvam key. The ready-made ones work here.');
-    hush();
-    mic.disabled = true;
-    try {
-      stopMic = await record({ onLevel: (v) => mic.style.setProperty('--loud', v), onLimit: finishMic });
-      mic.setAttribute('aria-pressed', 'true');
-      mic.setAttribute('aria-label', 'Stop and ask');
-      field.placeholder = 'Listening. Tap again when done';
-    } catch (err) { toast(micProblem(err)); }
-    mic.disabled = false;
+    const mine = job, said = await hearFrom(mic);
+    if (said && mine === job) { field.value = said; send(said, true); }
   };
   return h('section', { class: 'ask' }, h('h3', {}, 'Ask about this bill'),
     h('div', { class: 'chips' }, ...Object.entries(FAQ).map(([q, a]) => h('button', { onclick: () => (live && lang !== 'en' ? send(q) : reply(q, a(), 'en', false)) }, q))),
@@ -895,35 +882,12 @@ $('cam').onchange = (e) => { const files = [...e.target.files]; e.target.value =
 $('file').onchange = (e) => { const files = [...e.target.files]; e.target.value = ''; take(files); };
 $('pasteText').onclick = () => openText();
 $('textBox').onclose = () => {
-  if (stopNote) { stopNote().catch(() => {}); stopNote = null; $('sayBill').textContent = 'Say it instead'; }
   const text = $('textForm').elements.text.value.trim();
   if ($('textBox').returnValue === 'go') text ? readBill(text) : toast('There was no text to check.', true);
 };
-let stopNote = null;
-const noteDone = async () => {
-  const end = stopNote, button = $('sayBill'), field = $('textForm').elements.text;
-  stopNote = null;
-  button.textContent = 'Writing it down';
-  button.disabled = true;
-  try {
-    const clip = await end();
-    const res = await fetch('api/dictate', { method: 'POST', headers: { 'Content-Type': clip.type }, body: clip });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'The server did not answer. Try again.');
-    env.work('dictate', res.headers.get('X-Work'));
-    field.value = `${field.value}${field.value ? '\n' : ''}${data.text}`;
-  } catch (err) { toast(micProblem(err), true); }
-  button.textContent = 'Say it instead';
-  button.disabled = false;
-};
 $('sayBill').onclick = async () => {
-  if (stopNote) return noteDone();
-  if (!live) return toast('Saying a bill needs the live app with a Sarvam key. Try one of the samples.');
-  hush();
-  try {
-    stopNote = await record({ onLevel: (v) => $('sayBill').style.setProperty('box-shadow', `inset 0 0 0 1px var(--edge), 0 0 0 ${v * 14}px rgba(196,18,47,.25)`), onLimit: noteDone });
-    $('sayBill').textContent = 'Stop, that’s all';
-  } catch (err) { toast(micProblem(err), true); }
+  const field = $('textForm').elements.text, said = await hearFrom($('sayBill'), { dictate: true, pause: 2400 });
+  if (said) field.value = `${field.value}${field.value ? '\n' : ''}${said}`;
 };
 $('stage').querySelectorAll('button').forEach((b) => { b.onclick = () => setStage(b.dataset.stage); });
 $('openCalc').onclick = $('openSums').onclick = openCalc;
@@ -959,7 +923,7 @@ const ACTIONS = {
   add_bill: () => openAdd(),
   read_aloud: () => (now?.flags && document.body.dataset.view === 'counter' ? readBillAloud() : toast('Open a bill first, then I can read it out.')),
 };
-setupTalk({ act: (name, value) => ACTIONS[name]?.(value), voiceOn, hush, voice, talk, limits, current: () => (document.body.dataset.view === 'counter' && now?.flags ? now : null) });
+setupTalk({ act: (name, value) => ACTIONS[name]?.(value), voiceOn, hush, voices, talk, limits, current: () => (document.body.dataset.view === 'counter' && now?.flags ? now : null) });
 ready.then(() => { if (lang !== 'en') setLanguage(lang); lateRefunds(); renewalsSoon(); waitOver(); setupGuide(); });
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dropping'); });

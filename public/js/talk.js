@@ -3,7 +3,8 @@ import { subNotes } from './subs.js';
 import { payNotes } from './payday.js';
 import { waitNotes } from './wait.js';
 import { $, h, env, api, toast, nudge, money, MIC, BARS, still } from './kit.js';
-import { record, micProblem } from './voice.js';
+import { micProblem } from './voice.js';
+import { hearFrom } from './mic.js';
 import { digits, roundTo } from './currency.js';
 import { summary, leaks, goal } from './money.js';
 import { INDIAN, isRtl } from './world.js';
@@ -14,7 +15,7 @@ import { check, toAsk, taxOnTop } from './check.js';
 import * as spike from './spike.js';
 import { ring, speaks, hear } from './call.js';
 
-let mode = 'pen', level = 'busy', turns = [], busy = false, won = false, stopMic = null, session = 0, line = null, steady = false;
+let mode = 'pen', level = 'busy', turns = [], busy = false, won = false, session = 0, line = null, steady = false;
 const LEVELS = { easy: 'Friendly', busy: 'In a rush', stubborn: 'Stubborn' };
 let hooks;
 
@@ -59,7 +60,7 @@ function bubble(turn) {
   const el = h('div', { class: `bubble ${mine ? 'mine' : mode === 'pen' ? 'pen-says' : 'agent'}`, lang: code, dir: isRtl(code) ? 'rtl' : 'ltr' }, h('p', {}, turn.text));
   if (!mine) {
     const play = h('button', { class: 'hear', 'aria-label': 'Hear it' }, h('span', { html: BARS, 'aria-hidden': 'true' }));
-    play.onclick = () => hooks.talk(play, turn.text, code, () => hooks.voice(turn.script || turn.text, code, { role: mode === 'pen' ? 'pen' : 'agent' }));
+    play.onclick = () => hooks.talk(play, turn.text, code, () => hooks.voices(turn.script || turn.text, code, { role: mode === 'pen' ? 'pen' : 'agent' }));
     el.append(play);
     turn.play = play;
   }
@@ -186,8 +187,6 @@ async function begin() {
   endCall();
   callBar();
   const mine = ++session;
-  stopMic?.().catch(() => {});
-  stopMic = null;
   turns = []; won = false; busy = false;
   const practice = mode === 'practice';
   $('chatLog').replaceChildren();
@@ -207,22 +206,10 @@ async function begin() {
 }
 
 async function mic() {
-  const button = $('chatMic');
-  const off = () => { button.setAttribute('aria-pressed', 'false'); button.style.setProperty('--loud', 0); };
-  if (stopMic) {
-    const end = stopMic;
-    stopMic = null;
-    off();
-    try { const { text } = await api('hear', await end()); send(text, true); } catch (err) { toast(micProblem(err), true); }
-    return;
-  }
-  hooks.hush();
-  try {
-    if (!env.live) return toast('Speaking needs the live app with a Sarvam key. Type it instead.');
-    if (env.lang !== 'en' && !INDIAN.includes(env.lang)) toast('Sarvam listens in English and 22 Indian languages. Speak one of those, or type.');
-    stopMic = await record({ onLevel: (v) => button.style.setProperty('--loud', v), onLimit: mic });
-    button.setAttribute('aria-pressed', 'true');
-  } catch (err) { off(); toast(micProblem(err), true); }
+  if (line || busy) return;
+  if (env.live && env.lang !== 'en' && !INDIAN.includes(env.lang)) toast('Sarvam listens in English and 22 Indian languages. Speak one of those, or type.');
+  const mine = session, said = await hearFrom($('chatMic'));
+  if (said && mine === session) send(said, true);
 }
 
 export function setupTalk(given) {
@@ -233,9 +220,9 @@ export function setupTalk(given) {
   $('chatMic').onclick = mic;
   $('askPen').onclick = () => openTalk('pen');
   $('askMic').innerHTML = MIC;
-  $('askMic').onclick = async () => { await openTalk('pen'); if (!stopMic) mic(); };
+  $('askMic').onclick = () => { openTalk('pen'); mic(); };
   $('askBar').onsubmit = async (e) => { e.preventDefault(); const f = $('askText'), said = f.value; f.value = ''; await openTalk('pen'); send(said); };
-  $('talk').addEventListener('close', () => { session++; endCall(); hooks.hush(); stopMic?.().catch(() => {}); stopMic = null; });
+  $('talk').addEventListener('close', () => { session++; endCall(); hooks.hush(); });
 }
 export async function openTalk(which) {
   hooks.hush();

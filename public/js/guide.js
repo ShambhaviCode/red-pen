@@ -81,7 +81,7 @@ async function greet(aloud) {
   if (aloud || touched) return go();
   show(hi.text, code, Boolean(hi.audio));
   waiting = hi.audio ? go : null;
-  leave(14_000);
+  leave(9000);
 }
 
 function paint() {
@@ -100,6 +100,10 @@ export function setupGuide() {
     if (on) greet(true); else { quiet(); hush(); }
   };
   hear.onclick = () => waiting?.();
+  // The line steps aside as soon as you scroll or press something else, so it never sits on top of a price.
+  const aside = (e) => { if (!box.hidden && !box.matches('.talking,.loading') && !e.target.closest?.('.caption')) quiet(); };
+  addEventListener('scroll', aside, { capture: true, passive: true });
+  addEventListener('click', (e) => { if (e.target.closest?.('button,a,input,select,textarea')) aside(e); }, true);
   // The first tap on an empty part of the page is enough. A tap on a button does what the button says.
   const first = (e) => {
     unlock();

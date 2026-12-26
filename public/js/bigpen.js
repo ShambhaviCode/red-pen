@@ -13,7 +13,7 @@ export async function mountPen(shutter, box, inkLayer, word) {
   await load(REST);
   canvas.width = canvas.height = photos[REST].naturalWidth;
 
-  let w = 0, h = 0, size = 600, phone = false, shown = -1;
+  let w = 0, h = 0, size = 600, phone = false, shown = -1, free = [0, 0]; // free: where the words end, on the first screen and further down
   const home = { x: 0, y: 0 }, anchor = { x: 0, y: 0 };
   const tip = { x: 0, y: 0, u: 0, v: 0 }, tail = { x: 0, y: 0, u: 0, v: 0 };
   const cursor = { x: 0, y: 0, seen: false }, roll = { p: 0, v: 0 }, lift = { p: 1, v: 0 };
@@ -28,6 +28,13 @@ export async function mountPen(shutter, box, inkLayer, word) {
     return [...range.getClientRects()].some((r) => r.width > 8 && r.left > ring.right - 12 && Math.abs(r.top + r.height / 2 - ring.top - ring.height / 2) < ring.height * 0.5);
   };
 
+  /** How far right the words reach. The pen keeps to the right of that. */
+  function wordsEnd(el, left) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return Math.max(0, ...[...range.getClientRects()].filter((r) => r.width > 1).map((r) => r.right - left));
+  }
+
   function measure() {
     w = shutter.clientWidth;
     h = shutter.clientHeight;
@@ -36,6 +43,8 @@ export async function mountPen(shutter, box, inkLayer, word) {
     const ring = phone && word()?.getBoundingClientRect(), top = shutter.getBoundingClientRect().top - shutter.scrollTop, beside = ring && w - ring.right > 84 && !crowded(ring);
     box.style.visibility = phone && !beside ? 'hidden' : ''; // on a phone it only shows where it covers no words
     size = phone ? (beside ? 350 : Math.min(h * 0.5, w)) : Math.min(h * 1.08, w * 0.54);
+    const left = shutter.getBoundingClientRect().left;
+    free = phone ? [0, 0] : [wordsEnd(shutter.querySelector('.hero'), left) + 22, shutter.querySelector('.painted').getBoundingClientRect().right - left + 26];
     const put = (at, x, y) => { at.x = x; at.y = y; };
     if (beside) { put(home, ring.right + 14, ring.bottom - top - ring.height * 0.3); put(anchor, ring.right + 300, ring.bottom - top - ring.height * 1.6); }
     else if (phone) { put(home, w * 0.42, h * 0.95); put(anchor, w * 1.12, h * 0.6); }
@@ -87,7 +96,8 @@ export async function mountPen(shutter, box, inkLayer, word) {
   function step(dt) {
     clock += dt;
     const sway = still ? 0 : 1, dx = cursor.seen ? cursor.x - home.x : 0, dy = cursor.seen ? cursor.y - home.y : 0, reach = phone ? 0.3 : 0.44;
-    let x = home.x + dx * (dx < 0 && !phone ? 0.28 : reach) + Math.sin(clock * 0.9) * 6 * sway, y = home.y + dy * reach + Math.sin(clock * 1.3) * 7 * sway, k = 95, d = 9, up = 1;
+    const s = phone ? 0 : Math.min(1, down() / 160), edge = free[0] + (free[1] - free[0]) * s, shift = phone ? 0 : Math.max(0, edge - home.x);
+    let x = Math.max(edge, home.x + shift + dx * (dx < 0 && !phone ? 0.28 : reach) + Math.sin(clock * 0.9) * 6 * sway), y = home.y + dy * reach + Math.sin(clock * 1.3) * 7 * sway, k = 95, d = 9, up = 1;
     if (job) {
       job.t += dt;
       const p = Math.min(1, Math.max(0, (job.t - job.go) / job.draw)), e = p * p * (3 - 2 * p), at = job.path.getPointAtLength(job.total * e);
@@ -96,7 +106,7 @@ export async function mountPen(shutter, box, inkLayer, word) {
       if (p >= 1) job = null;
     }
     spring(tip, x, y, k, d, dt);
-    spring(tail, anchor.x + dx * 0.16, anchor.y + dy * 0.1 + Math.sin(clock * 0.8 + 1) * 7 * sway, 60, 8.5, dt);
+    spring(tail, anchor.x + shift + dx * 0.16, anchor.y + dy * 0.1 + Math.sin(clock * 0.8 + 1) * 7 * sway, 60, 8.5, dt);
     spring1(roll, (cursor.seen ? (cursor.x / w - 0.5) * 7 : 0) + Math.max(-3, Math.min(3, tip.u * 0.005)), 60, 9, dt);
     spring1(lift, up, 160, 16, dt);
   }
@@ -133,7 +143,7 @@ export async function mountPen(shutter, box, inkLayer, word) {
   shutter.addEventListener('pointermove', (e) => { point(e); if (!still) wake(); }, { passive: true });
   shutter.addEventListener('pointerdown', (e) => { point(e); click(cursor.x, cursor.y); });
   document.addEventListener('pointerleave', () => { cursor.seen = false; });
-  shutter.addEventListener('scroll', () => { box.style.transform = `translateY(${down()}px)`; }, { passive: true });
+  shutter.addEventListener('scroll', () => { box.style.transform = `translateY(${down()}px)`; if (still) wake(); }, { passive: true });
   const look = new ResizeObserver(() => { measure(); wake(); });
   look.observe(shutter);
   look.observe(shutter.querySelector('h1'));

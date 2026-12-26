@@ -24,10 +24,10 @@ export function worldPicker(onChange) {
     const find = plain($('worldFind').value.trim()), usual = usualLanguage(env.country);
     const hit = (...names) => !find || names.some((n) => plain(n).includes(find));
     const row = (on, main, extra, attrs, act) => h('button', { type: 'button', 'aria-pressed': String(on), 'data-raw': true, onclick: act, ...attrs }, h('b', {}, main), h('small', {}, extra));
-    const cs = countries.filter(({ c, name }) => hit(name, c, currencyOf(c)));
+    const cs = countries.filter(({ c, name }) => hit(name, c, currencyOf(c))).sort((a, b) => (b.c === env.country) - (a.c === env.country)); // yours first
     const ls = [usual, ...LANGUAGES.filter((l) => l !== usual)].filter((l) => hit(ownName(l), languageName(l), l));
     $('countryList').replaceChildren(...cs.map(({ c, name }) => row(c === env.country, name, currencyOf(c), { 'data-country': c }, () => set('country', c))));
-    $('langList').replaceChildren(...ls.map((l) => row(l === env.lang, ownName(l), l === usual && !find ? `${languageName(l)}, common in ${countryName(env.country)}` : languageName(l), { 'data-lang': l, lang: l }, () => set('lang', l))));
+    $('langList').replaceChildren(...ls.map((l) => row(l === env.lang, ownName(l), l === usual && !find ? `${languageName(l)}, common in ${countryName(env.country)}` : languageName(l), { 'data-lang': l, lang: l === 'od' ? 'or' : l }, () => set('lang', l))));
     $('worldNone').hidden = Boolean(cs.length || ls.length);
   }
   $('worldFind').oninput = draw;

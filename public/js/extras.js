@@ -55,8 +55,8 @@ export function budgetBox(redraw) {
     if (v && globalThis.Notification?.permission === 'default') await Notification.requestPermission().catch(() => {});
     redraw();
     watchLimit(pick.value);
-  } }, h('span', {}, 'Monthly limit'), field, pick, h('button', { class: 'plate small' }, 'Set'));
-  return h('section', { class: 'budgets' }, ...rows, form);
+  } }, field, pick, h('button', { class: 'plate small' }, 'Set'));
+  return h('section', { class: 'budgets' }, h('h3', {}, 'Monthly limit'), h('p', {}, 'One amount for the month, and a warning at 80%'), ...rows, form);
 }
 
 // ---- Refunds on the way ---------------------------------------------------------------------

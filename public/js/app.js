@@ -204,7 +204,15 @@ async function result(mine, redo = false) {
   });
   if (mine !== job || !$('side').contains(ui.sum)) return;
   totals();
+  toResult(ui);
   if (total > 0) tell(now.stage === 'before' ? `You may not have to pay ${money(cents(total + taxOnTop(found.flags)))} of this. I circled why.` : `Ask for ${money(total)} back. I wrote the message for you.`);
+}
+
+/** On a phone the answer is below the bill, so once the pen is done the page moves down to it. Not if you are already scrolling. */
+function toResult(ui) {
+  if (innerWidth > 900 || scrollY > 8 || document.querySelector('dialog[open]')) return;
+  const bar = $('side').querySelector('.pay-box')?.offsetHeight || 0, y = ui.head.getBoundingClientRect().bottom + 26 - (innerHeight - bar);
+  if (y > 0) scrollTo({ top: y, behavior: still.matches ? 'auto' : 'smooth' });
 }
 
 const stageSwitch = (keep) => (keep && now.sw ? now.sw : (now.sw = h('div', { class: 'switch stage', role: 'group', 'aria-label': 'Have you paid?' }, ...[['before', 'Not paid yet'], ['paid', 'Already paid']].map(([v, t]) =>
@@ -921,8 +929,9 @@ $('stage').querySelectorAll('button').forEach((b) => { b.onclick = () => setStag
 $('openCalc').onclick = $('openSums').onclick = openCalc;
 $('openPayday').onclick = () => openPayday(true);
 $('openWait').onclick = () => openWait(true);
-$('openLimit').onclick = () => { openSpike(); const box = $('spikeBody').querySelector('.budgets'); box?.scrollIntoView({ block: 'center' }); box?.querySelector('input')?.focus({ preventScroll: true }); };
-$('openSpike').onclick = () => { openSpike(); const total = savedWords(); tell(total ? `You’ve saved ${total} so far. Keep going.` : 'Nothing saved yet. Show me a bill and we’ll start.', 'spike'); };
+$('openLimit').onclick = () => { $('spike').classList.add('limit-first'); openSpike(); $('spikeBody').querySelector('.budgets input')?.focus({ preventScroll: true }); };
+$('spike').addEventListener('close', () => $('spike').classList.remove('limit-first'));
+$('openSpike').onclick = () => { openSpike(); const total = savedWords(); if (total) tell(`You’ve saved ${total} so far. Keep going.`, 'spike'); };
 $('photoClip').onclick = () => $('photoView').showModal();
 const openSample = (id) => start({ id: `sample-${id}`, sample: id, bill: structuredClone(SAMPLES[id].bill) });
 everyday($('everyday'), openSample, () => openSubs(true));
@@ -960,6 +969,15 @@ addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])]
   const text = e.clipboardData?.getData('text/plain')?.trim();
   if (text?.length > 20 && document.body.dataset.view === 'home' && !e.target.closest?.('input,textarea')) openText(text.slice(0, 9000));
 });
+// On a phone the chat button would sit on the prices, so it leaves on the way down and comes back on the way up.
+let wasAt = 0;
+$('shutter').addEventListener('scroll', () => {
+  const at = $('shutter').scrollTop, by = at - wasAt;
+  document.body.classList.toggle('rolled', at > 120);
+  if (Math.abs(by) < 6) return;
+  document.body.classList.toggle('downward', by > 0);
+  wasAt = at;
+}, { passive: true });
 mountPen($('shutter'), $('pen3d'), $('inkLayer'), () => $('shutter').querySelector('.ring')).then((pen) => {
   bigPen = pen;
   bigPen.awake(document.body.dataset.view === 'home');

@@ -436,4 +436,15 @@ body[data-view=counter] .ask-pen{width:56px;height:56px;min-height:0;padding:0;j
   .paper{padding-inline:14px}.where{flex-wrap:nowrap;gap:0 10px}.where .country{flex:1 1 0;min-width:0;max-width:none;font-size:14px}.where .country+.country{flex-grow:1.6}
 }
 @media (max-width:360px){.pay-box .plate{padding-inline:11px;font-size:17px}.pay-line b{font-size:32px}.crew summary{padding-inline:12px}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}}/* The microphone, open: what it hears and what you said */
+.ear{position:fixed;left:var(--at,50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:80;transform:translateX(-50%);display:grid;gap:12px;width:min(640px,calc(var(--wide,100vw) - 28px));padding:20px 24px 18px;border-radius:7px;background:#fff;color:var(--ink);text-align:start;box-shadow:0 0 0 1px var(--line),0 -10px 90px 20px rgba(7,42,34,.42);animation:pop .2s ease-out}
+.ear-top{display:flex;align-items:center;gap:10px;font-size:18px}.ear-top i{width:14px;height:14px;border-radius:50%;background:var(--line)}.ear.on .ear-top i{background:var(--pen);animation:ear-on 1.1s ease-in-out infinite}.ear.writing .ear-top i{animation:none;background:var(--green)}
+@keyframes ear-on{50%{box-shadow:0 0 0 7px rgba(196,18,47,.2)}}
+.ear-clock{margin-inline-start:auto;font-variant-numeric:tabular-nums;color:var(--soft)}
+.ear canvas{display:block;width:100%;height:56px}
+.ear-words{font:520 26px/1.3 var(--display);letter-spacing:-.012em;max-height:4.1em;overflow-y:auto;overflow-wrap:anywhere;text-wrap:pretty}.ear-words:empty,.ear-hint:empty{display:none}
+.ear-hint{color:var(--soft)}
+.ear-pick{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-weight:700}.ear-pick select{flex:1 1 220px;min-width:0;height:48px;padding:0 10px;border:1px solid var(--edge);border-radius:4px;background:#fff;font-weight:400}
+.ear .row-buttons>.quiet{padding-inline:4px}
+@media (max-width:600px){.ear{left:50%;bottom:0;width:100vw;padding:18px 16px max(16px,env(safe-area-inset-bottom));border-radius:7px 7px 0 0}.ear-words{font-size:24px}.ear .plate{flex:1}}
+@media (prefers-reduced-motion:reduce){.ear,.ear.on .ear-top i{animation:none}}

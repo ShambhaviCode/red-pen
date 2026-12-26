@@ -1,5 +1,5 @@
 // Saving: what to take off before you pay, which app is cheaper, your goal, and the charges that keep coming back.
-import { $, h, env, toast, money, still } from './kit.js';
+import { $, h, api, env, toast, money, still } from './kit.js';
 import { savings, leaks, compare, goal, setGoal } from './money.js';
 import { METHODS, methodFor, payload } from './pay.js';
 import { currencyOf } from './world.js';
@@ -7,6 +7,8 @@ import { digits, readNumber, roundTo } from './currency.js';
 import { convert } from './rates.js';
 import { ratesFrom } from './extras.js';
 import * as spike from './spike.js';
+import { SAMPLES } from './samples.js';
+import { exampleSubs } from './subs.js';
 export { step } from './steps.js';
 
 const real = () => spike.all().filter((b) => !env.live || !b.sample);
@@ -73,6 +75,29 @@ async function moveIt(g, amount) {
 }
 
 // ---- Charges that keep coming back ----------------------------------------------------------
+// ---- A plan for next month ------------------------------------------------------------------
+let plan = null;
+/** An agent on Sarvam puts your own bills and apps in order. It gets sums that are already done. With nothing saved yet, it shows how on samples. */
+export function planBox(subs) {
+  if (!env.live) return '';
+  const own = real(), mine = own.length || subs.length;
+  const box = h('div', { 'aria-live': 'polite' }), go = h('button', { class: 'plate small', type: 'button' }), name = () => { go.textContent = plan ? 'Plan it again' : mine ? 'Make my plan' : 'Try it with sample bills'; };
+  const line = (tag, s) => h(tag, plan.by === 'agent' ? { 'data-raw': true } : {}, s);
+  const show = () => box.replaceChildren(...(plan ? [h('ol', { class: 'plan', lang: plan.language }, ...plan.steps.map((s) => h('li', {}, line('b', s.do), line('span', s.why)))), h('p', { class: 'fine' }, plan.by === 'agent' ? 'A Sarvam agent chose the order. Red Pen did the sums.' : 'Red Pen put these in order by itself.')] : []));
+  go.onclick = async () => {
+    go.disabled = true;
+    box.replaceChildren(h('p', { class: 'fine' }, 'The agent is going through the bills. This takes a few seconds.'));
+    try {
+      const bills = mine ? own.slice(0, 40) : ['phone', 'mumbai', 'shop'].map((k) => ({ bill: SAMPLES[k].bill, at: Date.now() }));
+      plan = await api('plan', { language: env.lang, bills: bills.map(({ bill, at, saved, gone }) => ({ bill, at, saved, gone })), subs: mine ? subs : exampleSubs() });
+    } catch (err) { toast(err.message, true); }
+    show(); name();
+    go.disabled = false;
+  };
+  show(); name();
+  return h('section', { class: 'plan-box' }, h('h3', {}, 'A plan for next month'), h('p', {}, 'A Sarvam agent reads what you’ve checked and picks three things to do first.'), box, go);
+}
+
 export function leakBox() {
   const found = leaks(real()).slice(0, 4);
   if (!found.length) return null;

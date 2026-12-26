@@ -3,7 +3,7 @@ import { h, env } from './kit.js';
 
 const WHO = {
   m105b: 'Sarvam 105B', factory: 'Token Factory', prism: 'Sarvam Prism', docai: 'Document AI', dictate: 'Dictate', saaras: 'Saaras', translate: 'Sarvam Translate',
-  bulbul: 'Bulbul', voice: 'Sarvam’s latest TTS model', studio: 'Content Studio', agents: 'Voice Agents',
+  bulbul: 'Bulbul', voice: 'Sarvam’s latest TTS model', studio: 'Content Studio', agents: 'Voice Agents', managed: 'Managed Agents',
 };
 // Whole sentences with a subject, so no language can mistake them for orders.
 const JOBS = {
@@ -11,7 +11,7 @@ const JOBS = {
   pdf: 'It read your PDF.', dictate: 'It wrote down what you said.', words: 'It explained each problem in your language.', ui: 'It translated this page.',
   say: 'It wrote your message.', 'subs m105b': 'It read your list of subscriptions.', 'subs factory': 'It read your screenshot of subscriptions.', 'ask saaras': 'It heard your question.', 'ask m105b': 'It answered your question.', 'ask factory': 'It answered your question.', verdict: 'It gave the pen’s opinion.',
   speak: 'It spoke the words out loud.', hear: 'It heard you speak.', chat: 'It talked with you.', 'voicenote saaras': 'It checked that you agreed to use your voice.', 'voicenote studio': 'It spoke your message in your own voice.',
-  dub: 'It translated their voice note.', call: 'It took your practice call.',
+  dub: 'It translated their voice note.', call: 'It took your practice call.', plan: 'It planned your next month.',
 };
 const rows = new Map();
 let foot = '';

@@ -48,6 +48,24 @@ test('the greeting is cached for everyone, one per language', async () => {
   assert.match(fr.text, /^«Hi, I’m Red Pen/);
   assert.equal(fr.audio, null);
 });
+test('the story adds up, and every part can be heard in any voiced language', async () => {
+  const { BEATS, SUMS, spoken } = await import('../public/js/tale.js');
+  assert.deepEqual(SUMS.map((v) => Math.round(v * 100) / 100), [44830.8, 42330.8, 40530.8, 39130.8, 37934.8, 37590, 7240.8]);
+  assert.equal(SUMS.length, BEATS.length);
+  assert.deepEqual(spoken(6), ['₹7,240.', 'That stays in your pocket.', '16% of the trip, found before paying.']);
+  const { GET } = await import('../routes/hello.js');
+  const part = async (query) => { const r = await GET(new Request(`http://app/api/hello?${query}`)); return [r.status, await r.json(), r.headers.get('CDN-Cache-Control')]; };
+  const [status, en, cache] = await part('lang=en&beat=1');
+  assert.equal(status, 200);
+  assert.match(cache, /s-maxage/);
+  assert.equal(en.text, 'Two bags, charged as three. Two bags at ₹2,500 each come to ₹5,000. They wrote ₹7,500.');
+  assert.ok(en.audio);
+  const [, hi] = await part('lang=hi&beat=1');
+  assert.match(hi.text, /₹2,500.*₹5,000.*₹7,500/);
+  assert.doesNotMatch(hi.text, /\{\d\}/);
+  assert.equal((await part('lang=en&beat=7'))[0], 404);
+  assert.equal((await part('lang=en&beat=length'))[0], 404);
+});
 test('the interface translates to any language, and amounts survive', async () => {
   assert.deepEqual((await run('ui', { language: 'sw', lines: ['Copy', 'Plus {0} of tax', 'I’ll help'] }))[1].lines, ['«Copy»', '«Plus {0} of tax»', '«I’ll help»']);
   assert.equal(last('/v2/chat/completions').body.model, 'gemma4');

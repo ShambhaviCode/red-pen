@@ -19,7 +19,7 @@ const route = async (name, payload, type = 'application/json') => {
 const file = (name) => readFile(new URL(`./check/${name}`, import.meta.url));
 const secret = process.env.SARVAM_TTS_MODEL;
 // The report never holds the key or the name of a private model.
-const safe = (s) => [process.env.SARVAM_API_KEY, secret].filter(Boolean).reduce((t, x) => t.replaceAll(x, '[private]'), String(s)).replace(/\s+/g, ' ').slice(0, 260);
+const safe = (s) => [process.env.SARVAM_API_KEY, process.env.SARVAM_AGENTS_KEY, secret].filter(Boolean).reduce((t, x) => t.replaceAll(x, '[private]'), String(s)).replace(/\s+/g, ' ').slice(0, 260);
 const total = ({ bill }) => { if (Math.abs((bill.total ?? 0) - 1071.15) > 0.01) throw new Error(`Read the total as ${bill.total}, but it is 1071.15`); return `${bill.items.length} items, ${bill.charges.length} charges, total ${bill.total} ${bill.currency}. ${bill.charges.map((c) => `${c.name}: ${c.type || '?'}`).join(', ')}`; };
 
 let spoken = null;
@@ -38,6 +38,7 @@ const CHECKS = [
   ['Saaras', 'hears that English line back', async () => { if (!spoken) throw new Error('Skipped, there was no audio to hear.'); const { text } = await route('hear', new Uint8Array(spoken), 'audio/mpeg'); if (!/member/i.test(text)) throw new Error(`Heard: ${text}`); return text; }],
   ['Dictate', 'writes it down', async () => { if (!spoken) throw new Error('Skipped, there was no audio to hear.'); return (await route('dictate', new Uint8Array(spoken), 'audio/mpeg')).text; }],
   ...(lib.hasAgent() ? [['Voice Agents', 'opens a practice call', async () => { const { url } = await lib.callAddress(); return `Connected to ${new URL(url).host}`; }]] : []),
+  ['Cowork', 'plans next month', async () => { const d = await route('plan', { subs: [{ name: 'FitKlub', amount: 399, currency: 'INR', every: 'month', cut: true }] }); if (d.by !== 'agent') throw new Error(`The agent gave no usable answer (${d.trouble || 'its numbers were off'}).`); return d.steps[0].do; }],
   ['Content Studio', 'dubs that line into Hindi', async () => {
     if (!spoken) throw new Error('Skipped, there was no audio to dub.');
     const id = await lib.startDub(new Uint8Array(spoken), 'audio/mpeg', 'hi', 'Red Pen check'), until = Date.now() + 8 * 6e4;

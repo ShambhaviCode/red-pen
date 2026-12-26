@@ -52,7 +52,7 @@ One sample phone bill says **₹713.90**. It should say **₹633.66**. Red Pen f
 | | |
 | --- | --- |
 | 📸 **Any bill, any way** | Add a photo, screenshot or PDF, use the camera, paste the text, or say it out loud. Drop in up to 20 at once. |
-| 🖍️ **Circles what's wrong** | Wrong sums, items charged twice, fees added at checkout, and extras you never chose. Each one comes with a reason. |
+| ⭕ **Circles what's wrong** | Wrong sums, items charged twice, fees added at checkout, and extras you never chose. Each one comes with a reason. |
 | ✂️ **Take it off** | Not paid yet? Tick a charge. It tears out of the bill and the price drops. |
 | ⚖️ **Compare two apps** | Check the same order on two apps, and see which is cheaper once fees are in. |
 | ✉️ **Get it back** | Already paid? Send a ready message, or a voice note in your own voice, even in a language you don't speak. |
@@ -122,7 +122,7 @@ Every model call goes to Sarvam, and every product does real work.
 | **Sarvam Translate** | Explains each problem in Indian languages | [`words`](routes/words.js) |
 | **Voice Agents** | Runs the spoken practice call with Asha | [`call`](routes/call.js) |
 | **Content Studio** | Speaks your message in your own voice, and dubs their voice note into your language | [`voicenote`](routes/voicenote.js) [`dub`](routes/dub.js) |
-| **Cowork** | Plans your month with an agent made from code, and can call Red Pen as a tool | [`agents`](lib/agents.js) [`plan`](routes/plan.js) [`mcp`](routes/mcp.js) |
+| **Cowork** (Managed Agents) | An agent on Sarvam 105B plans your month. The code makes it, puts it live and talks to it. Cowork can also call Red Pen as a tool | [`agents`](lib/agents.js) [`plan`](routes/plan.js) [`mcp`](routes/mcp.js) |
 
 **Checked for real, not just mocked:** [`npm run live`](scripts/live.js) calls these products with a real key and writes down what each one answered. Below, Cowork checks a phone bill with the Red Pen tool, and the planner agents that the code made are in the sidebar.
 

@@ -43,3 +43,13 @@ test('the page offers calls only when an agent and its own key are set', async (
 test('calls stop at the daily limit', async () => {
   assert.equal((await ask()).status, 429);
 });
+test('a sentence that grows while it is heard is shown once', async () => {
+  globalThis.matchMedia = () => ({ matches: false }); // the page asks about reduced motion
+  const { hear } = await import('../public/js/call.js');
+  const say = (...parts) => parts.reduce(hear, []);
+  assert.deepEqual(say('Hello Asha, I want', 'Hello Asha, I want 80 rupees and 24 paise back.', 'Hello Asha, I want 80 rupees and 24 paise back. You charged me twice.'), ['Hello Asha, I want 80 rupees and 24 paise back. You charged me twice.']);
+  assert.deepEqual(say('I want my money back.', 'I never agreed to this.'), ['I want my money back.', 'I never agreed to this.']);
+  assert.deepEqual(say('मुझे पैसे', 'मुझे पैसे वापस चाहिए।'), ['मुझे पैसे वापस चाहिए।']);
+  assert.deepEqual(say('Hmm, I see.', 'Could you tell me why?'), ['Hmm, I see.', 'Could you tell me why?']);
+  assert.deepEqual(say('Hello.', 'I want a refund.', 'Hello. I want a refund. Eighty rupees.'), ['Hello. I want a refund. Eighty rupees.']);
+});

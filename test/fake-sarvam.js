@@ -11,6 +11,8 @@ const BILL = {
 // Half a second of a real tone, so players have something to play.
 export const BEEP = 'SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//NYwAAAAAAAAAAAAEluZm8AAAAPAAAAEAAABTQAMDAwMDAwPj4+Pj4+TExMTExMWVlZWVlZZ2dnZ2dnZ3V1dXV1dYODg4ODg5GRkZGRkZ+fn5+fn5+srKysrKy6urq6urrIyMjIyMjW1tbW1tbW5OTk5OTk8vLy8vLy////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCgAAAAAAAAAU08Qj2CgAAAAAAAAAAAAAA//MoxAALwALNv0EYAqkAZLh/+AAD4Pg+D58EIPg+CDjkuD4Pg/wQdg+f/5QP8HDmIAf1g4cyAP8CO5/oaUoF//4NAE9feP39//MoxAwQMOaIAZuQADCi84RmBhkcYogUUPHFQHyDeEPhAcYt6ADqHcxAhzhzij/kVIqZF4vf+iiYiI99YKiI9/BV///7kadq//MoxAYOaHY4Ad4QAG5AXCMAUCYBA1GBsC6YWA8ppwDDG/6QMYr4uhhzBXmEkJGFwdTAuAFR9ep+rUyKu////0qld5dpf0Kg//MoxAcNYGowAAe2LAgIATMAMC4wFgbzBZFuMmryg1QR5jBGBdMdBDhrMys1BSMiK06Kzwxv//////6q///9yh+3tYSIgIYB//MoxAwOmG4sAOf4gA2YUHRjlDmlM8YaChKGN6BGRgZ4FqZnNJqaAGOSIBiegY09+JfSAn////0f/r2V///9yRsrSlLiYFHi//MoxAwOcG4sAN+4gLDFwBY5+QoapoTx2mAfGI2C+ZFQZhDUBdEEgTVSbDJJuoGXf//////s/////6H///3TP6zpIYtyCQUY//MoxA0MsGo0AOe2gBBCYbKxmCVmULkyauwxpgrgfGECZtN4Y8bAoxTWcWLWR7P///+9///9U8UgZmSHMKA4wKKzDhmMs0ky//MoxBULsG40AOe2gRDW00dRvzCECENGQDgZ0yYjDjRSbyReWWwx///9R96HRZKi2HDgCSzUhI9FXNJw6M52QjTD2BgMgHIx//MoxCENGG4wAN+4gC28AHMUBS23oj8xXD3////R//0K///9UrtM5SFLhAADmCQ0YkJpnOJGXBd0bHItRg4AWgUgNc2zGUEB//MoxCcLkG40AOe2gRUnS40VtcpqsSN+WQpOCMAsEARGAaCyYGwlBix4aGYIMgYLoN5t1p8MRoRg0rW5C5y3YCP////T//21//MoxDMMmG44AAe0LP///cxH488yvAwHMUADORc5hoM3dIw3agnjC5BPMYlMxNDgCTguAW4ROYrgg///////9ar///3WhlrS//MoxDsMyGo4AN+4gKZCSWWMIDzIzY3DVMsuWM2BhGzBzASICU0PUMMPAMKrqd2XWep////6Kv///C7DbX05EVBIAAwGQQTB//MoxEIMEG44AN+2gBwaTDdExMSKRUweQ0wuAAAgLAgFcwEACzAUAKRQYJQ08+HeYBIIH//C1gyBfXl7/hgLMDhMcLZkw8GB//MoxEwM8HZAAV4YAIRHDCOWEEZtGIWLh4T4QKxk0AFIwDwwFgH+KAGqMmQP/yOIgTBiT//5TMicMDEn//86kaHETdv+kIAM//MoxFMYEXKAK5ygAJhD/8BhsEgGGwz//3JqBuXcNRIlTmgEArIgFFjqkjppEiRJBRoUNig2IK4KdCG4i+grgp2R2IvwV0L8//MoxC0MkF6QWcYIAYb034rsqkxBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';
 
+export const fakeAgents = [];
+export const fakeTurn = { text: '', polls: 0, answer: (text) => JSON.stringify({ steps: [...text.matchAll(/^\d+\. (.+?): .*?([₹$€£][\d,.]*\d)/gm)].slice(0, 3).map((m) => ({ do: `Sort out the ${m[1]}.`, why: `It is worth ${m[2]}.` })) }) };
 export function fakeSarvam(seen = []) {
   return createServer(async (req, res) => {
   if (/^\/orgs\/[^/]+\/workspaces\/[^/]+\/apps\/[^/]+\/url/.test(req.url)) return void res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ url: 'ws://localhost:3999/call?token=once', reference_id: 'ref-1' }));
@@ -26,6 +28,18 @@ export function fakeSarvam(seen = []) {
       if (req.headers['api-subscription-key']) return send(400, {});
       if (req.method === 'PUT') return res.writeHead(req.headers['x-ms-blob-type'] === 'BlockBlob' ? 201 : 403).end();
       return req.url.endsWith('.srt') ? res.writeHead(200).end('1\n00:00:00,000 --> 00:00:02,000\nWe will send back 99 rupees\n\n2\n00:00:02,000 --> 00:00:04,000\nwithin five days.\n') : res.writeHead(200, { 'Content-Type': 'audio/mpeg' }).end(Buffer.from(BEEP, 'base64'));
+    }
+    // Managed Agents: its own host in real life, with a Bearer key and its own header.
+    if (/^\/v2\/agents|^\/v1\/(conversations|responses)/.test(req.url)) {
+      if (req.headers.authorization !== 'Bearer test-key' || req.headers['x-panja-origin'] !== 'managed_agents') return send(401, { error: { code: 'CHAT_UNAUTHORIZED' } });
+      if (req.url.startsWith('/v2/agents?')) return send(200, { data: fakeAgents, total: fakeAgents.length, hasMore: false });
+      if (req.url === '/v2/agents') { const a = { id: `ag_${fakeAgents.length + 1}`, name: body.name, liveVersion: null }; fakeAgents.push(a); return send(201, a); }
+      if (req.url.endsWith('/versions')) return send(201, { version: 1 });
+      if (req.url.endsWith('/deploy')) { fakeAgents.find((a) => req.url.includes(a.id)).liveVersion = 1; return send(200, { liveVersion: 1 }); }
+      if (req.url === '/v1/conversations') return fakeAgents.find((a) => a.id === body.agentId)?.liveVersion ? send(201, { id: 'conv_1' }) : send(409, { error: { code: 'CHAT_CONFLICT', reason: 'AGENT_NOT_DEPLOYED' } });
+      if (req.url === '/v1/responses') { fakeTurn.text = body.message.parts[0].text; fakeTurn.polls = 0; return send(202, { responseId: 'resp_1' }); }
+      if (req.url.endsWith('/status')) return send(200, { status: fakeTurn.polls++ < 2 ? 'in_progress' : 'completed' });
+      return send(200, { output: [{ role: 'assistant', parts: [{ type: 'text', text: fakeTurn.answer(fakeTurn.text) }] }] });
     }
     if (req.headers['api-subscription-key'] !== 'test-key') return send(403, { error: { message: 'bad key' } });
     if (req.url === '/v2/chat/completions') {

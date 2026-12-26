@@ -4,11 +4,11 @@
 
 <h1 align="center">Red Pen</h1>
 
-<p align="center"><b>Show me the bill.</b></p>
+<p align="center"><b>Pay for what you chose.</b></p>
 
 <p align="center">
-  Red Pen checks every line of a bill and circles what you shouldn't be paying.<br/>
-  Take it off before you pay, or get the money back after. Built end to end on Sarvam.
+  Spend smarter and save more. Plan your payday, check bills, set monthly limits and put renewals in your calendar.<br/>
+  Built end to end on Sarvam for the <b>Save More Money</b> track.
 </p>
 
 <p align="center">
@@ -29,12 +29,12 @@
   <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-no_framework-F7DF1E?logo=javascript&logoColor=black" />
   <img alt="Node 20.12 or later" src="https://img.shields.io/badge/Node-20.12+-5FA04E?logo=nodedotjs&logoColor=white" />
   <img alt="Nothing to install" src="https://img.shields.io/badge/packages_to_install-0-0B3A2F" />
-  <img alt="93 tests passing" src="https://img.shields.io/badge/tests-93_passing-0B3A2F" />
+  <img alt="104 tests passing" src="https://img.shields.io/badge/tests-104_passing-0B3A2F" />
   <img alt="Runs on Vercel" src="https://img.shields.io/badge/Vercel-live-000000?logo=vercel&logoColor=white" />
 </p>
 
 <p align="center">
-  <img src="docs/showcase.jpg" alt="Red Pen on a phone: the front page, a flight booking with four charges circled, the lower total, the same trip on two sites, and what subscriptions cost" />
+  <img src="docs/showcase.jpg" alt="Red Pen on a phone: the front page, a payday plan, a flight booking with four charges circled, the calculator, and what subscriptions cost" />
 </p>
 
 > Red Pen helps you ask the right questions about a bill. It isn't legal advice, and it never moves your money.
@@ -51,16 +51,19 @@ A family of four books flights to Goa. The bill says **₹44,830.80**. It should
 
 | | |
 | --- | --- |
+| 💰 **Payday plan** | Say or type what comes in and what you must pay. Savings go first, then a costly debt, then a 3 to 6 month buffer, each with a date. It repeats in your calendar, and one tap opens the UPI payment to your own account. |
+| ⏳ **Wait a day** | Something you didn't plan to buy waits 24 hours. You see how many days of spending money it costs, and what you kept by skipping it. |
 | 📸 **Any bill, any way** | Add a photo, screenshot or PDF, use the camera, paste the text, or say it out loud. Drop in up to 20 at once. |
 | ⭕ **Circles what's wrong** | Wrong sums, items charged twice, fees added at checkout, and extras you never chose. Each one comes with a reason. |
 | ✂️ **Take it off** | Not paid yet? Tick a charge. It tears out of the bill and the price drops. |
 | ⚖️ **Compare two apps** | Check the same order on two apps, and see which is cheaper once fees are in. |
 | ✉️ **Get it back** | Already paid? Send a ready message, or a voice note in your own voice, even in a language you don't speak. |
 | 📞 **Practise the call** | Phone Asha, a support agent who says no until you give her the amount and a good reason. |
-| 🔁 **Subscriptions** | Streaming, the gym, those AI apps. Say, type or screenshot them, see what they cost in a year, cut some, and get a reminder two days before a renewal. |
+| 🔁 **Subscriptions** | Streaming, the gym, those AI apps. Say, type or screenshot them, see what they cost in a year, cut some, and get a reminder two days before a renewal and every three months to go through them again. |
 | 🧭 **A plan for next month** | A Cowork agent reads what you've checked and picks the three things to do first. |
 | 📬 **Weekly email check** | Set up a Cowork agent that reads your order emails every Monday and checks each bill with Red Pen. |
-| 🎯 **Save it, split it** | Move what you saved to a goal, set a monthly limit, or split a bill to the cent with a QR code for each friend. |
+| 🎯 **Put it away** | Set a monthly limit, pick a goal, and move what you saved into your own savings account with a QR code. |
+| 🧮 **A calculator that helps** | Working keys with a paper tape, plus tax, the real size of a discount and the true cost of an EMI. Any answer can become your monthly limit. |
 | 🔈 **A pen that talks** | It reads a bill aloud line by line, answers questions, and runs the site when you ask it to. |
 | 🌍 **Everywhere** | 97 languages, 167 currencies and every country, each with its own number format. |
 
@@ -68,7 +71,7 @@ A family of four books flights to Goa. The bill says **₹44,830.80**. It should
 
 <table>
   <tr>
-    <td align="center"><img src="docs/phone-home.jpg" width="230" alt="Front page" /><br/><sub><b>Home:</b> show me the bill</sub></td>
+    <td align="center"><img src="docs/phone-home.jpg" width="230" alt="Front page" /><br/><sub><b>Home:</b> pay for what you chose</sub></td>
     <td align="center"><img src="docs/phone-circled.jpg" width="230" alt="A flight booking with four charges circled in red" /><br/><sub><b>Check:</b> four charges circled</sub></td>
     <td align="center"><img src="docs/phone-fixed.jpg" width="230" alt="The total drops from 44,830.80 to 37,590 rupees" /><br/><sub><b>Fix:</b> tick it off, pay less</sub></td>
   </tr>
@@ -81,6 +84,16 @@ A family of four books flights to Goa. The bill says **₹44,830.80**. It should
     <td align="center"><img src="docs/phone-subs.jpg" width="230" alt="Subscriptions with their yearly cost" /><br/><sub><b>Subscriptions:</b> keep or cut</sub></td>
     <td align="center"><img src="docs/phone-plan.jpg" width="230" alt="A plan for next month with three steps" /><br/><sub><b>Plan:</b> three things to do first</sub></td>
     <td align="center"><img src="docs/phone-hindi.jpg" width="230" alt="The front page in Hindi" /><br/><sub><b>Hindi:</b> one of 97 languages</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/phone-payday.jpg" width="230" alt="A payday plan that moves 17,000 rupees first" /><br/><sub><b>Payday:</b> savings go first</sub></td>
+    <td align="center"><img src="docs/phone-road.jpg" width="230" alt="Dates for clearing a debt and filling a buffer" /><br/><sub><b>Dates:</b> debt, then a buffer</sub></td>
+    <td align="center"><img src="docs/phone-wait.jpg" width="230" alt="Things waiting 24 hours before they are bought" /><br/><sub><b>Wait a day:</b> then decide</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/phone-calc.jpg" width="230" alt="A calculator with a paper tape" /><br/><sub><b>Calculator:</b> with a paper tape</sub></td>
+    <td align="center"><img src="docs/phone-discount.jpg" width="230" alt="A 20 percent and a 10 percent offer come to 28 percent" /><br/><sub><b>Discount:</b> 20% + 10% is 28%</sub></td>
+    <td align="center"><img src="docs/phone-emi.jpg" width="230" alt="What an EMI really costs" /><br/><sub><b>EMI:</b> what it really costs</sub></td>
   </tr>
 </table>
 
@@ -103,9 +116,10 @@ A family of four books flights to Goa. The bill says **₹44,830.80**. It should
 1. Open **[red-pen-chi.vercel.app](https://red-pen-chi.vercel.app)** and pick **Flight tickets** from the list. The pen circles four charges.
 2. Tick each one off, and watch the total drop by ₹7,240.80.
 3. Tap **Already paid** to get the message for support, then **Practise first → Call Asha**.
-4. Open **My savings** and tap **Try it with sample bills** to see a Cowork agent plan your month.
-5. Type **"Switch to Tamil"** in the chat bar. The whole site changes language.
-6. Open **Who checked this** on any bill to see which Sarvam product did what, and how long it took.
+4. Open **Payday plan**, change the numbers, and watch the dates move.
+5. Open **My savings** and tap **Try it with sample bills** to see a Cowork agent plan your month.
+6. Type **"Switch to Tamil"** in the chat bar. The whole site changes language.
+7. Open **Who checked this** on any bill to see which Sarvam product did what, and how long it took.
 
 ## How Sarvam is used
 
@@ -113,11 +127,11 @@ Every model call goes to Sarvam, and every product does real work.
 
 | Product | What it does in Red Pen | Code |
 | --- | --- | --- |
-| **Sarvam 105B** | Reads pasted bills, writes the message, answers questions and runs the site from chat | [`read`](routes/read.js) [`say`](routes/say.js) [`ask`](routes/ask.js) [`chat`](routes/chat.js) |
+| **Sarvam 105B** | Reads pasted bills and spoken paydays, writes the message, answers questions and runs the site from chat | [`read`](routes/read.js) [`say`](routes/say.js) [`ask`](routes/ask.js) [`chat`](routes/chat.js) [`payday`](routes/payday.js) |
 | **Token Factory** (`gemma4`) | Reads photos and screenshots, and writes in languages outside India | [`read`](routes/read.js) [`ui`](routes/ui.js) |
 | **Sarvam Prism** | Decides what each charge really is, with a probability | [`read`](routes/read.js) |
 | **Document AI** | Reads PDF invoices | [`pdf`](routes/pdf.js) |
-| **Dictate** | Turns a spoken bill into clean text | [`dictate`](routes/dictate.js) |
+| **Dictate** | Turns a spoken bill, payday or shopping wish into clean text | [`dictate`](routes/dictate.js) |
 | **Saaras** | Hears your questions, and checks that you agreed to use your voice | [`hear`](routes/hear.js) [`voicenote`](routes/voicenote.js) |
 | **Bulbul** | Speaks for the pen, and reads bills aloud | [`speak`](routes/speak.js) |
 | **Sarvam Translate** | Explains each problem in Indian languages | [`words`](routes/words.js) |
@@ -147,7 +161,7 @@ flowchart LR
   K -->|check_bill| C
 ```
 
-- **Models never do the maths.** Every sum is plain code, in [`check.js`](public/js/check.js) and [`money.js`](public/js/money.js). A step in the plan only shows if its numbers match.
+- **Models never do the maths.** Every sum is plain code, in [`check.js`](public/js/check.js), [`money.js`](public/js/money.js), [`paydaymaths.js`](public/js/paydaymaths.js) and [`sums.js`](public/js/sums.js). A step in the plan only shows if its numbers match.
 - **It never makes up a law.** Local rules are a short list with links, for India, the UK, the US, the EU, Mexico and Brazil. Everywhere else it checks the sums and suggests a question to ask.
 - **Private by design.** Bills go to Sarvam to be read, and this app doesn't store them. Your savings, goals and limits stay in your browser. Practice calls may be recorded in the Voice Agents dashboard of whoever runs the app.
 - **Your voice needs your yes.** You read a consent sentence out loud, and Saaras checks it before anything is made. The recording isn't kept.
@@ -176,7 +190,7 @@ Import the repository at [vercel.com/new](https://vercel.com/new), leave the bui
 ## Quality
 
 ```bash
-npm test                  # 93 tests
+npm test                  # 104 tests
 npm run live              # calls the Sarvam products for real
 ```
 

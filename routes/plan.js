@@ -24,7 +24,7 @@ export function factsFrom(rawBills, rawSubs) {
   const list = Array.isArray(rawSubs) ? rawSubs : [];
   cleanSubs(list).forEach((s) => {
     const cut = Boolean(list.find((x) => x?.name === s.name)?.cut), year = money(perYear(s), s.currency);
-    facts.push({ size: perYear(s) * (cut ? 1 : 0.5), currency: s.currency, text: `${s.name} subscription: ${money(s.amount, s.currency)} ${OFTEN[s.every]}, ${year} a year. ${cut ? 'They want to cancel it.' : 'They want to keep it.'}`, do: cut ? `Cancel ${s.name}.` : `Check if you still use ${s.name}.`, why: `It costs ${year} a year.` });
+    facts.push({ size: perYear(s) * (cut ? 1 : 0.5), currency: s.currency, text: `${s.name} subscription: ${money(s.amount, s.currency)} ${OFTEN[s.every]}, ${year} a year. ${cut ? 'You want to cancel it.' : 'You want to keep it.'}`, do: cut ? `Cancel ${s.name}.` : `Check if you still use ${s.name}.`, why: `It costs ${year} a year.` });
   });
   return facts.sort((a, b) => b.size - a.size).slice(0, 14);
 }

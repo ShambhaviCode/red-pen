@@ -82,6 +82,13 @@ test('the count printed next to the price wins over a misread one', async () => 
   assert.deepEqual(bill.items.map((i) => [i.name, i.qty]), [['Deluxe room 2 nights', 2], ['breakfast', 2], ['pickup', 1]]);
 });
 
+test('a name the model skipped is found in the sentence', async () => {
+  for (const [text, shop] of [['Your booking at Banyan Kite Resort, Goa is confirmed! Room 2 x 4500 = 9000', 'Banyan Kite Resort'], ['Receipt from Tiffin Rocket for 1 meal 200', 'Tiffin Rocket'], ['Your order at Rs 450 is on its way. Mango sorbet 450', 'Your bill']]) {
+    const [, { bill }] = await run('read', { text: `${text}. skipped some` });
+    assert.equal(bill.shop, shop, text);
+  }
+});
+
 test('a PDF is read by Document AI, in reading order', async () => {
   const { POST } = await import('../routes/pdf.js');
   const r = await POST(new Request('http://app/api/pdf?language=es', { method: 'POST', body: '%PDF-1.7 test' }));

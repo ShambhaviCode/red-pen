@@ -82,14 +82,13 @@ export function planBox(subs) {
   if (!env.live) return '';
   const own = real(), mine = own.length || subs.length;
   const box = h('div', { 'aria-live': 'polite' }), go = h('button', { class: 'plate small', type: 'button' }), name = () => { go.textContent = plan ? 'Plan it again' : mine ? 'Make my plan' : 'Try it with sample bills'; };
-  const line = (tag, s) => h(tag, plan.by === 'agent' ? { 'data-raw': true } : {}, s);
-  const show = () => box.replaceChildren(...(plan ? [h('ol', { class: 'plan', lang: plan.language }, ...plan.steps.map((s) => h('li', {}, line('b', s.do), line('span', s.why)))), h('p', { class: 'fine' }, plan.by === 'agent' ? 'A Sarvam agent chose the order. Red Pen did the sums.' : 'Red Pen put these in order by itself.')] : []));
+  const show = () => box.replaceChildren(...(plan ? [h('ol', { class: 'plan' }, ...plan.steps.map((s) => h('li', {}, h('b', {}, s.do), h('span', {}, s.why)))), h('p', { class: 'fine' }, plan.by === 'agent' ? 'A Sarvam agent chose the order. Red Pen did the sums.' : 'Red Pen put these in order by itself.')] : []));
   go.onclick = async () => {
     go.disabled = true;
-    box.replaceChildren(h('p', { class: 'fine' }, 'The agent is going through the bills. This takes a few seconds.'));
+    box.replaceChildren(h('p', { class: 'fine' }, 'The agent is going through the bills. This takes about ten seconds.'));
     try {
       const bills = mine ? own.slice(0, 40) : ['phone', 'mumbai', 'shop'].map((k) => ({ bill: SAMPLES[k].bill, at: Date.now() }));
-      plan = await api('plan', { language: env.lang, bills: bills.map(({ bill, at, saved, gone }) => ({ bill, at, saved, gone })), subs: mine ? subs : exampleSubs() });
+      plan = await api('plan', { bills: bills.map(({ bill, at, saved, gone }) => ({ bill, at, saved, gone })), subs: mine ? subs : exampleSubs() });
     } catch (err) { toast(err.message, true); }
     show(); name();
     go.disabled = false;

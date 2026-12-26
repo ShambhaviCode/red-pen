@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { fakeSarvam } from './fake-sarvam.js';
+import { fakeSarvam, quiet } from './fake-sarvam.js';
 
 const seen = [];
 const server = fakeSarvam(seen);
@@ -114,14 +114,30 @@ test('words to say: 105B and Bulbul in Hindi, gemma4 and no Bulbul in Spanish', 
   assert.equal((await run('speak', { language: 'es', text: es.say }))[1].audio, null);
   assert.equal(es.say, 'Hola, ¿me ayuda a revisar la cuenta?');
 });
-test('a spoken question goes through Saaras', async () => {
+test('a spoken question goes through Saaras, and what it heard is answered', async () => {
+  const { POST } = await import('../routes/hear.js');
+  const hear = async (query, bytes = 2000) => POST(new Request(`http://app/api/hear${query}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: new Uint8Array(bytes) }));
+  const heard = await (await hear('')).json();
+  assert.equal(heard.text, 'What is this 15% for?');
+  assert.match(last('/speech-to-text').raw, /saaras:v4/);
+  assert.match(last('/speech-to-text').raw, /retelling\.wav/);
   const form = new FormData();
-  form.set('language', 'en'); form.set('bill', '{}'); form.set('findings', 'none');
-  form.set('audio', new Blob([new Uint8Array(2000)], { type: 'audio/webm' }), 'q.webm');
+  form.set('language', 'en'); form.set('bill', '{}'); form.set('findings', 'none'); form.set('question', heard.text);
   const [status, data] = await run('ask', form);
   assert.equal(status, 200);
-  assert.equal(data.question, 'What is this 15% for?');
-  assert.match(last('/speech-to-text').raw, /saaras:v4/);
+  assert.equal(data.question, heard.text);
+  assert.equal((await run('ask', new FormData()))[0], 400);
+  // Silence is a problem at the end of a sentence, and normal in the middle of one.
+  quiet.on = true;
+  assert.equal((await hear('')).status, 422);
+  assert.deepEqual(await (await hear('?live=1')).json(), { text: '' });
+  quiet.on = false;
+});
+test('live words have their own allowance, so talking never uses up the checks', async () => {
+  const { POST } = await import('../routes/hear.js');
+  const ask = (query) => POST(new Request(`http://app/api/hear${query}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav', 'x-forwarded-for': '203.0.113.9' }, body: new Uint8Array(10) }));
+  for (let i = 0; i < 320; i++) assert.equal((await ask('?live=1')).status, 422);
+  assert.equal((await ask('')).status, 422);
 });
 test('bad input and a bad key give clear errors, and the key never leaks', async () => {
   assert.equal((await run('read', { image: 'nope' }))[0], 400);

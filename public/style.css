@@ -420,7 +420,7 @@ body[data-view=counter] .ask-pen{width:56px;height:56px;min-height:0;padding:0;j
   .painted{max-width:none}
   .hero{min-height:0}.everyday{padding-top:44px}.cols{display:none}.worked{grid-template-columns:minmax(0,1fr)}.steps li{grid-template-columns:24px minmax(0,1fr)}.steps p{grid-column:2;grid-row:auto}.steps small{grid-row:3}.how{padding-bottom:40px}.everyday ul{margin-top:16px}.everyday button{grid-template-columns:minmax(0,1fr) auto}.everyday b{grid-column:1}.everyday small{grid-column:2;grid-row:1;text-align:right}.trap{grid-column:1;grid-row:2;color:#dcebe2}.worth{grid-column:2;grid-row:2}
   .counter{grid-template-columns:minmax(0,440px);padding-top:calc(var(--sign-h) + 48px);gap:34px}
-  .bill-side{padding-right:14px;position:relative;top:0}.done-wrap:has(.pay-box){margin-inline:-8px}.pay-box{flex-wrap:nowrap;gap:0 12px;padding-inline:8px}.pay-box .plate{flex:none;padding-inline:16px}.pay-line{display:grid;grid-template-columns:auto auto;justify-content:start;font-size:17px;gap:0 8px}.pay-line b{grid-column:1/3;font-size:38px}.pay-line s{font-size:17px}
+  .bill-side{padding-right:14px;position:relative;top:0}.done-wrap:has(.pay-box){margin-inline:-8px}.pay-box{flex-wrap:nowrap;gap:0 12px;padding-inline:8px}.pay-box .plate{flex:none;padding-inline:16px}.pay-line{display:grid;grid-template-columns:auto auto;justify-content:start;font-size:17px;gap:0 8px}.pay-line b{grid-column:1/3;font-size:clamp(27px,8.2vw,38px);white-space:nowrap}.pay-line s{font-size:17px}
   .side{padding:0}
   .crew summary{grid-template-columns:minmax(0,1fr) auto}.crew-names{grid-column:1;grid-row:2}.crew summary::after{grid-row:1/3;grid-column:2;align-self:center}
   .photo-clip{right:-6px;top:-18px;width:60px;height:76px}

@@ -18,7 +18,7 @@ Almost everything is paid online now, and almost nobody reads the bill. Fees sho
 
 ## Built on Sarvam
 
-**Every AI call in Red Pen goes to Sarvam.** It reads, sorts, listens, writes, translates, speaks and dubs with twelve Sarvam products, and uses no other AI provider. The sums are the one thing AI never touches: they're plain code.
+**Every AI call in Red Pen goes to Sarvam.** It reads, sorts, listens, writes, translates, speaks and dubs with eleven Sarvam products, and uses no other AI provider. The sums are the one thing AI never touches: they're plain code.
 
 A photo of a bill takes this path, usually in a few seconds:
 
@@ -37,14 +37,17 @@ photo ─▶ Token Factory ─▶ Sarvam Prism ─▶ plain code ─▶ Sarvam 1
 | Saaras v4 | `routes/ask.js`, `routes/hear.js`, `routes/voicenote.js` | Hears questions and practice calls, and checks the consent sentence |
 | Voice Agents | `routes/call.js`, `public/js/call.js` | A spoken practice call with Asha, who defends the charge until you give her the amount and a reason |
 | Content Studio | `routes/voicenote.js`, `routes/dub.js` | Speaks your message in your own voice, and dubs their voice note into your language |
-| Cowork | `routes/mcp.js`, `public/js/cowork.js`, `cowork/` | An agent reads your order emails every Monday and calls Red Pen to check each bill |
-| Managed Agents | `lib/agents.js`, `routes/plan.js` | Picks the three things that would save you the most next month. The code creates the agent and puts it live by itself |
+| Cowork | `lib/agents.js`, `routes/plan.js`, `routes/mcp.js`, `public/js/cowork.js`, `cowork/` | One agent plans your next month inside the app. Set up a second one and it reads your order emails every Monday, calling Red Pen to check each bill |
 | Text to speech | `routes/speak.js`, `routes/hello.js` | The pen's voice, the background reader and every other voice: Bulbul v4 Flash, or Sarvam's latest TTS model for voices that act |
 | Sarvam Translate | `routes/words.js` | Explains each problem in Indian languages |
 
 Token Factory is Sarvam's home for open models, and `gemma4` is the one used here. Without a key, or if Sarvam can't be reached, pasted bills are still read by plain code on your device (`public/js/scan.js`), and the demo uses the device's own voice. Exchange rates are plain data from [ExchangeRate-API](https://www.exchangerate-api.com).
 
 ![The work slip, listing plain code, Sarvam 105B, Prism and the voice model with what each one did](docs/slip.jpg)
+
+![Sarvam Cowork using the Red Pen tool on a phone bill. It lists two wrong charges and the message to send. The agents Red Pen made are in the sidebar](docs/cowork.jpg)
+
+**Cowork works both ways.** Red Pen makes its own Cowork agent from code, through the Managed Agents API (`lib/agents.js`). It picks the three things that would save you the most next month, and you'll find it in your Cowork sidebar as `red-pen-planner`. Cowork can also call Red Pen: above, it's checking a phone bill with the `check_bill` tool (`routes/mcp.js`).
 
 **You can see them work.** Every bill comes with a work slip. It lists each Sarvam product that worked on that bill, what it did and how long it took. The server measures the times (`lib/work.js`), and a product only appears if it was really called.
 
@@ -120,7 +123,7 @@ Rent, repair, school, gym and courier bills go through the same checks.
 **Without opening the app**
 
 - A [Sarvam Cowork agent](cowork/README.md) can go through your order emails every Monday and check each bill with the same code. **My savings** has the address and the instructions to copy.
-- Ask for a plan under **My savings** and an agent on Sarvam reads everything you've checked and picks three things to do first. A step is only shown if every number in it was worked out by Red Pen.
+- Ask for a plan under **My savings** and a Cowork agent reads everything you've checked and picks three things to do first. A step is only shown if every number in it was worked out by Red Pen.
 
 **Anywhere**
 

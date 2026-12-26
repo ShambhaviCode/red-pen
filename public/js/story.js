@@ -218,7 +218,9 @@ export function story(root, { open, add }) {
   root.style.setProperty('--beats', beats.length);
   shutter.addEventListener('scroll', later, { passive: true });
   const again = () => { sign = null; measure(); later(); };
-  new ResizeObserver(again).observe(root);
+  const look = new ResizeObserver(again); // longer words in another language leave the booking less room
+  look.observe(root);
+  look.observe(sheet.parentElement);
   document.fonts?.ready.then(again);
   measure();
   later();

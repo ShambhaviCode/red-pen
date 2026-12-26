@@ -11,7 +11,7 @@ const SHAPE = {
     properties: { name: { type: 'string' }, amount: { type: 'number' }, currency: { type: 'string' }, every: { type: 'string', enum: ['week', 'month', 'quarter', 'year'] }, next: { type: 'string' } },
   } } },
 };
-const RULES = (currency, today) => `Find every subscription or payment that repeats: apps, streaming, music, cloud storage, gym, news, games, insurance, phone plans. People describe them in any language, in passing, and often without a brand name. List each one that has a price.
+const RULES = (currency, today) => `Find every subscription or payment that repeats: apps, AI assistants and AI tools, streaming, music, cloud storage, gym, news, games, insurance, phone plans. People describe them in any language, in passing, and often without a brand name. List each one that has a price.
 - name: a short name in their words, such as "Music app" or "Gym".
 - amount: the number exactly as given. Never work one out.
 - currency: the ISO code. Use ${currency} when none is given.

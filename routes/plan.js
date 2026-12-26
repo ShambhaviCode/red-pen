@@ -1,4 +1,4 @@
-// A plan for next month. Plain code works out what the bills and subscriptions add up to. An agent on Sarvam then picks
+// A plan for next month. Plain code works out what the bills and subscriptions add up to. A Sarvam Cowork agent then picks
 // the three things worth doing first and says why, in English; the page translates it like everything else. Nothing it writes is shown unless every number in it came from the fact it was given.
 import { route, body } from '../lib/http.js';
 import { AppError } from '../lib/sarvam.js';
@@ -49,8 +49,11 @@ export function honest(steps, facts) {
 export const POST = route(async (request) => {
   const input = await body(request, 400_000), facts = factsFrom(input.bills, input.subs);
   if (!facts.length) throw new AppError(422, 'Check a bill or add a subscription first, and I’ll have something to plan with.');
-  let said = null, trouble;
-  try { said = parseJson(await askAgent(PLANNER, `Facts:\n${facts.map((f, i) => `${i + 1}. ${f.text}`).join('\n')}`))?.steps; } catch (err) { trouble = err.upstream || err.status || 500; }
-  const { steps, written } = honest(said, facts);
-  return { steps, by: written ? 'agent' : 'code', trouble };
+  const list = `Facts:\n${facts.map((f, i) => `${i + 1}. ${f.text}`).join('\n')}`;
+  let plan = honest(null, facts), trouble;
+  // An answer with nothing usable in it gets one more try.
+  for (let i = 0; i < 2 && !plan.written; i++) {
+    try { plan = honest(parseJson(await askAgent(PLANNER, list))?.steps, facts); } catch (err) { trouble = err.upstream || err.status || 500; break; }
+  }
+  return { steps: plan.steps, by: plan.written ? 'agent' : 'code', trouble };
 });

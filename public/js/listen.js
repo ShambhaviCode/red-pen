@@ -11,7 +11,8 @@ let open = null, shut = null;
 /** Audio in, words out. dictate tidies the sentence and writes numbers as digits. */
 async function write(samples, { dictate = false, live = false } = {}) {
   let res;
-  try { res = await fetch(`api/${dictate ? 'dictate' : 'hear'}${live ? '?live=1' : ''}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav(samples) }); } catch { throw new Error('No connection. Check your internet, then try again.'); }
+  const query = new URLSearchParams({ lang: env.lang, ...(live && { live: 1 }) }); // the site's language is a hint. On an English page any language is welcome
+  try { res = await fetch(`api/${dictate ? 'dictate' : 'hear'}?${query}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav(samples) }); } catch { throw new Error('No connection. Check your internet, then try again.'); }
   const data = await res.json().catch(() => ({}));
   env.work(dictate ? 'dictate' : 'saaras', res.headers.get('X-Work'));
   if (res.ok) return data.text.trim();

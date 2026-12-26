@@ -17,9 +17,10 @@ export async function mountPen(shutter, box, inkLayer, word) {
   const home = { x: 0, y: 0 }, anchor = { x: 0, y: 0 };
   const tip = { x: 0, y: 0, u: 0, v: 0 }, tail = { x: 0, y: 0, u: 0, v: 0 };
   const cursor = { x: 0, y: 0, seen: false }, roll = { p: 0, v: 0 }, lift = { p: 1, v: 0 };
-  let job = null, clock = 0, last = 0, raf = 0, awake = false;
+  let job = null, held = null, clock = 0, last = 0, raf = 0, awake = false;
+  const zoom = { p: 1, v: 0 }, holders = new Map();
   // On a wide screen the pen stays in view while the page scrolls. On a phone it stays with the headline.
-  const down = () => (phone ? 0 : shutter.scrollTop);
+  const down = () => (phone && !held ? 0 : shutter.scrollTop);
 
   /** Is any other word of the headline on the same line, where the pen would lie? */
   const crowded = (ring) => {
@@ -41,10 +42,10 @@ export async function mountPen(shutter, box, inkLayer, word) {
     if (!w || !h) return;
     phone = w < 900;
     const ring = phone && word()?.getBoundingClientRect(), top = shutter.getBoundingClientRect().top - shutter.scrollTop, beside = ring && w - ring.right > 84 && !crowded(ring);
-    box.style.visibility = phone && !beside ? 'hidden' : ''; // on a phone it only shows where it covers no words
+    box.style.visibility = phone && !beside && !held ? 'hidden' : ''; // on a phone it only shows where it covers no words
     size = phone ? (beside ? 350 : Math.min(h * 0.5, w)) : Math.min(h * 1.08, w * 0.54);
     const left = shutter.getBoundingClientRect().left;
-    free = phone ? [0, 0] : [wordsEnd(shutter.querySelector('.hero'), left) + 22, shutter.querySelector('.painted').getBoundingClientRect().right - left + 26];
+    free = phone ? [0, 0] : [wordsEnd(shutter.querySelector('.hero'), left) + 22, shutter.querySelector('.how').getBoundingClientRect().right - left + 26];
     const put = (at, x, y) => { at.x = x; at.y = y; };
     if (beside) { put(home, ring.right + 14, ring.bottom - top - ring.height * 0.3); put(anchor, ring.right + 300, ring.bottom - top - ring.height * 1.6); }
     else if (phone) { put(home, w * 0.42, h * 0.95); put(anchor, w * 1.12, h * 0.6); }
@@ -87,6 +88,7 @@ export async function mountPen(shutter, box, inkLayer, word) {
   }
 
   function click(x, y) {
+    if (held) return;
     if (job) job.path.style.strokeDashoffset = 0;
     const r = ring(x, y + shutter.scrollTop);
     job = still ? null : { ...r, t: 0, go: 0.13, draw: 0.46 };
@@ -105,9 +107,16 @@ export async function mountPen(shutter, box, inkLayer, word) {
       x = at.x; y = at.y - down(); k = 1500; d = 46; up = 0;
       if (p >= 1) job = null;
     }
+    let ax = anchor.x + shift + dx * 0.16, ay = anchor.y + dy * 0.1 + Math.sin(clock * 0.8 + 1) * 7 * sway;
+    if (held) { // somebody else is guiding it, so it follows closely and leans the way a hand would
+      x = held.x + (held.ink ? 0 : Math.sin(clock * 0.9) * 3 * sway); y = held.y + (held.ink ? 0 : Math.sin(clock * 1.3) * 4 * sway);
+      [k, d, up] = held.ink ? [1500, 46, 0] : [150, 17, 1];
+      ax = x + held.size * 0.62 + Math.sin(clock * 0.8) * 5 * sway; ay = y - held.size * 0.78;
+    }
     spring(tip, x, y, k, d, dt);
-    spring(tail, anchor.x + shift + dx * 0.16, anchor.y + dy * 0.1 + Math.sin(clock * 0.8 + 1) * 7 * sway, 60, 8.5, dt);
-    spring1(roll, (cursor.seen ? (cursor.x / w - 0.5) * 7 : 0) + Math.max(-3, Math.min(3, tip.u * 0.005)), 60, 9, dt);
+    spring(tail, ax, ay, held ? 130 : 60, held ? 17 : 8.5, dt);
+    spring1(zoom, held ? held.size / size : 1, 70, 13, dt);
+    spring1(roll, (cursor.seen && !held ? (cursor.x / w - 0.5) * 7 : 0) + Math.max(-3, Math.min(3, tip.u * 0.005)), 60, 9, dt);
     spring1(lift, up, 160, 16, dt);
   }
 
@@ -123,8 +132,8 @@ export async function mountPen(shutter, box, inkLayer, word) {
       shown = f;
     }
     const angle = (Math.atan2(tail.y - tip.y, tail.x - tip.x) * 180) / Math.PI - LEAN, x = tip.x - TIP * size, y = tip.y - (1 - TIP) * size;
-    canvas.style.transform = `translate3d(${x}px,${y}px,0) rotate(${angle}deg)`;
-    shade.style.transform = `translate3d(${x + lift.p * 5}px,${y + lift.p * 9}px,0) rotate(${angle + 5 + lift.p * 7}deg)`;
+    canvas.style.transform = `translate3d(${x}px,${y}px,0) rotate(${angle}deg) scale(${zoom.p})`;
+    shade.style.transform = `translate3d(${x + lift.p * 5}px,${y + lift.p * 9}px,0) rotate(${angle + 5 + lift.p * 7}deg) scale(${zoom.p})`;
   }
 
   function frame(t) {
@@ -155,6 +164,15 @@ export async function mountPen(shutter, box, inkLayer, word) {
     awake(on) {
       awake = on;
       if (on) { cursor.seen = false; wake(); }
+    },
+    /** Gives the pen a place to be: { x, y, ink, size }, or null to let go. Each part of the page has its own say, and the last one wins. */
+    hold(to, who) {
+      to ? holders.set(who, to) : holders.delete(who);
+      const next = [...holders.values()].at(-1) || null, flip = Boolean(next) !== Boolean(held);
+      if (flip && phone) { const by = shutter.scrollTop * (next ? -1 : 1); tip.y += by; tail.y += by; } // the pen changes from the page to the window, or back
+      held = next;
+      if (flip) { box.classList.toggle('held', Boolean(held)); measure(); box.style.transform = `translateY(${down()}px)`; }
+      if (flip || still) wake();
     },
   };
 }

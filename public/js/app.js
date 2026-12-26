@@ -4,6 +4,7 @@ import { SAMPLES } from './samples.js';
 import { mark, clear, stop } from './pen.js';
 import { rosette } from './rosette.js';
 import { mountPen } from './bigpen.js';
+import { story } from './story.js';
 import { openSubs, renewalsSoon, subscriptions } from './subs.js';
 import { subTotals } from './subsmaths.js';
 import { everyday } from './everyday.js';
@@ -890,7 +891,8 @@ $('sayBill').onclick = async () => {
   if (said) field.value = `${field.value}${field.value ? '\n' : ''}${said}`;
 };
 $('stage').querySelectorAll('button').forEach((b) => { b.onclick = () => setStage(b.dataset.stage); });
-$('openCalc').onclick = $('openSums').onclick = openCalc;
+everyday((id) => openSample(id), () => $('shoot').click());
+$('openCalc').onclick = openCalc;
 $('openPayday').onclick = () => openPayday(true);
 $('openWait').onclick = () => openWait(true);
 $('openLimit').onclick = () => { $('spike').classList.add('limit-first'); openSpike(); $('spikeBody').querySelector('.budgets input')?.focus({ preventScroll: true }); };
@@ -898,7 +900,9 @@ $('spike').addEventListener('close', () => $('spike').classList.remove('limit-fi
 $('openSpike').onclick = () => { openSpike(); const total = savedWords(); if (total) tell(`You’ve saved ${total} so far. Keep going.`, 'spike'); };
 $('photoClip').onclick = () => $('photoView').showModal();
 const openSample = (id) => start({ id: `sample-${id}`, sample: id, bill: structuredClone(SAMPLES[id].bill) });
-everyday($('everyday'), openSample, () => openSubs(true));
+$('shootLast').onclick = () => $('shoot').click();
+const tale = story($('story'), { open: openSample, add: () => $('shoot').click() });
+for (const b of document.querySelectorAll('.quick button')) b.onclick = () => $(b.dataset.for).click();
 $('openSubs').onclick = () => { openSubs(true); };
 const place = worldPicker((what) => {
   if (what === 'country') { if ($('spike').open) openSpike(); if (now?.ui && $('side').contains(now.ui.list)) totals(); return; }
@@ -945,6 +949,7 @@ $('shutter').addEventListener('scroll', () => {
 mountPen($('shutter'), $('pen3d'), $('inkLayer'), () => $('shutter').querySelector('.ring')).then((pen) => {
   bigPen = pen;
   bigPen.awake(document.body.dataset.view === 'home');
+  tale.use(pen);
 }).catch(() => { $('pen3d').hidden = true; });
 let resized;
 addEventListener('resize', () => {

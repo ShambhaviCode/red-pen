@@ -3,6 +3,7 @@
 import { $, h, money } from './kit.js';
 import { check, toAsk, taxOnTop } from './check.js';
 import { SAMPLES } from './samples.js';
+import { paper, tool } from './papers.js';
 import { exampleSubs } from './subs.js';
 import { subTotals } from './subsmaths.js';
 
@@ -19,33 +20,26 @@ const ROWS = [
   ['berlin', 'World food', 'Berlin', 'One dish charged twice'],
 ];
 
-/** One bill from start to finish, with every figure worked out here. */
-function worked(open) {
-  const { bill } = SAMPLES.flight, { flags } = check(bill), cash = (n) => money(n, bill.currency);
-  const [bag, seats, fee, cover] = flags, tax = taxOnTop(flags), off = toAsk(flags) + tax, line = (what, amount, cls) => h('div', { class: cls }, h('dt', {}, what), h('dd', { 'data-raw': true }, amount));
-  $('worked').replaceChildren(
-    line('Billed', cash(bill.total)),
-    line('Extra bags, charged for 3 instead of 2', `−${cash(bag.amount)}`, 'cut'),
-    line('Seats, listed twice', `−${cash(seats.amount)}`, 'cut'),
-    line('A fee added at checkout', `−${cash(fee.amount)}`, 'cut'),
-    line('Insurance nobody chose', `−${cash(cover.amount)}`, 'cut'),
-    line('GST on those four', `−${cash(tax)}`, 'cut'),
-    line('What you should pay', cash(bill.total - off), 'due'),
-  );
-  $('yearly').textContent = `That’s ${Math.round((off / bill.total) * 100)}% of the booking. It’s easy to miss when you only look at the total.`;
-  $('openWorked').onclick = () => open('flight');
-  $('proof').replaceChildren(h('span', {}, `This sample flight booking says ${cash(bill.total)}. It should say ${cash(bill.total - off)}.`), ' ', h('button', { type: 'button', class: 'quiet', onclick: () => open('flight') }, 'See why'));
-}
+const card = (art, props, name, place, trap, worth) => h('li', {}, h('button', { type: 'button', ...props }, h('span', { class: 'bed', 'aria-hidden': 'true', 'data-raw': true }, art),
+  h('b', {}, name), place && h('small', {}, place), h('span', { class: 'trap' }, trap), worth && h('span', { class: 'worth', 'data-raw': true }, worth)));
 
-export function everyday(list, open, openSubs) {
-  worked(open);
-  const cut = subTotals(exampleSubs()).INR;
-  $('subsPitch').textContent = `Five apps can cost ${money(cut.month + cut.cutMonth, 'INR')} a month. Cut the two you stopped using and you keep ${money(cut.cutYear, 'INR')} a year.`;
-  list.replaceChildren(
-    h('li', {}, h('button', { type: 'button', id: 'subsRow', onclick: openSubs }, h('b', {}, 'App subscriptions'), h('small', {}, 'Every month'), h('span', { class: 'trap' }, 'The yearly cost of two forgotten apps'), h('span', { class: 'worth', 'data-raw': true }, money(cut.cutYear, 'INR')))),
+/** add starts the visitor's own bill. */
+export function everyday(open, add) {
+  const cut = subTotals(exampleSubs()).INR, tools = $('toolList'), bills = $('everyday');
+  tools.replaceChildren(
+    card(tool('payday'), { id: 'openPayday' }, 'Payday plan', '', 'Savings go first, then the costly debt, then a buffer.'),
+    card(tool('wait'), { id: 'openWait' }, 'Wait a day', '', 'A 24-hour pause before you buy something unplanned.'),
+    card(tool('limit'), { id: 'openLimit' }, 'Monthly limit', '', 'One amount for the month, and a warning at 80%.'),
+    card(tool('subs'), { id: 'openSubs' }, 'Subscriptions', '', `Cut two forgotten apps and keep ${money(cut.cutYear, 'INR')} a year.`),
+  );
+  bills.replaceChildren(
     ...ROWS.map(([id, name, city, trap]) => {
-    const { bill } = SAMPLES[id], { flags } = check(bill), worth = toAsk(flags) + taxOnTop(flags);
-    return h('li', {}, h('button', { type: 'button', 'data-sample': id, onclick: () => open(id) },
-      h('b', {}, name), h('small', {}, city), h('span', { class: 'trap' }, trap), h('span', { class: 'worth', 'data-raw': true }, money(worth, bill.currency))));
-  }));
+      const { bill } = SAMPLES[id], { flags } = check(bill), worth = toAsk(flags) + taxOnTop(flags);
+      return card(paper(id), { 'data-sample': id, onclick: () => open(id) }, name, city, trap, money(worth, bill.currency));
+    }),
+    card(h('div', { class: 'pp-yours' }, h('i', {}, '+')), { onclick: add }, 'Yours', 'Any country', 'Rent, repairs, school, gym or courier. Add a photo and see.'),
+  );
+  // Each ring is drawn when its paper comes into view.
+  const eye = new IntersectionObserver((seen) => seen.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('seen'); eye.unobserve(e.target); } }), { root: $('shutter'), threshold: 0.45 });
+  [...tools.children, ...bills.children].forEach((li, i) => { li.style.setProperty('--turn', `${[-1.4, 2, 1.2, -1.8, -2.2, 1.6, -1, 2.4, 1.2, -1.8, 2, -1.3, 1.5, -2, 0][i]}deg`); eye.observe(li); });
 }

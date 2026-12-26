@@ -10,8 +10,11 @@ const el = (name, attrs = {}) => {
 };
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 
-// One and a bit turns around a box, never quite the same twice.
-function loop(x, y, w, h) {
+/** A quick stroke through something, a little uneven. */
+export const line = (x, y, w, lean = 3) => `M${x},${y + lean}C${x + w * 0.3},${y - lean * 0.4} ${x + w * 0.62},${y + lean * 0.7} ${x + w},${y - lean}`;
+
+/** One and a bit turns around a box, never quite the same twice. */
+export function loop(x, y, w, h) {
   const cx = x + w / 2, cy = y + h / 2, a = w / 2 + 9, b = h / 2 + 6;
   const start = -2.2 + Math.random() * 0.35, turns = 6.283 + 0.75, n = 30, tilt = (Math.random() - 0.5) * 0.03;
   const w1 = Math.random() * 6, pts = [];

@@ -64,6 +64,8 @@ const player = new Audio();
 let audio = null;
 let finish = null;
 let run = 0;
+/** How far the clip that is playing has got, from 0 to 1, or null when it is quiet. */
+export const heardSoFar = () => (audio && player.duration ? Math.min(1, player.currentTime / player.duration) : null);
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 export function unlock() { if (audio) return; player.src = SILENCE; player.play().catch(() => {}); }
 export function hush() {

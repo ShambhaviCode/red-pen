@@ -7,7 +7,7 @@ import { micProblem } from './voice.js';
 import { hearFrom } from './mic.js';
 import { digits, roundTo } from './currency.js';
 import { summary, leaks, goal } from './money.js';
-import { INDIAN, isRtl } from './world.js';
+import { INDIAN, countryName, isRtl } from './world.js';
 import { t } from './i18n.js';
 import { confetti } from './card.js';
 import { SAMPLES } from './samples.js';
@@ -31,7 +31,7 @@ const amount = (d) => roundTo(toAsk(d.flags) + taxOnTop(d.flags), digits(d.bill.
 function notes() {
   if (mode === 'practice') { const d = dispute(); return `Order from ${d.bill.shop}. Total in dispute: ${money(amount(d), d.bill.currency)}.\n${d.flags.filter((f) => f.amount > 0 && !f.fine).map((f) => `- ${f.ask}`).join('\n')}`; }
   const open = hooks.current();
-  return JSON.stringify({ all_bills_by_currency: summary(spike.all()), monthly_limits: hooks.limits(), subscriptions: subNotes(), payday_plan: payNotes(), waiting_a_day: waitNotes(), savings_goal: goal(), money_leaks: leaks(spike.all()).slice(0, 5), rules_here: rulesIn(env.country), bill_open_now: open ? { shop: open.bill.shop, currency: open.bill.currency, items: open.bill.items, charges: open.bill.charges, total: open.bill.total, problems: open.flags.map((f) => ({ what: f.title, why: f.why, amount: f.amount, rule: f.rule })) } : null });
+  return JSON.stringify({ all_bills_by_currency: summary(spike.all()), monthly_limits: hooks.limits(), subscriptions: subNotes(), payday_plan: payNotes(), waiting_a_day: waitNotes(), savings_goal: goal(), money_leaks: leaks(spike.all()).slice(0, 5), rules: Object.fromEntries([...new Set([env.country, 'IN'])].map((c) => [countryName(c), rulesIn(c)])), bill_open_now: open ? { shop: open.bill.shop, currency: open.bill.currency, items: open.bill.items, charges: open.bill.charges, total: open.bill.total, problems: open.flags.map((f) => ({ what: f.title, why: f.why, amount: f.amount, rule: f.rule })) } : null });
 }
 
 // Without a key the demo still answers, from fixed rules and in English.

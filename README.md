@@ -29,12 +29,12 @@
   <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-no_framework-F7DF1E?logo=javascript&logoColor=black" />
   <img alt="Node 20.12 or later" src="https://img.shields.io/badge/Node-20.12+-5FA04E?logo=nodedotjs&logoColor=white" />
   <img alt="Nothing to install" src="https://img.shields.io/badge/packages_to_install-0-0B3A2F" />
-  <img alt="91 tests passing" src="https://img.shields.io/badge/tests-91_passing-0B3A2F" />
+  <img alt="93 tests passing" src="https://img.shields.io/badge/tests-93_passing-0B3A2F" />
   <img alt="Runs on Vercel" src="https://img.shields.io/badge/Vercel-live-000000?logo=vercel&logoColor=white" />
 </p>
 
 <p align="center">
-  <img src="docs/showcase.jpg" alt="Red Pen on a phone: the front page, a phone bill with two charges circled, the lower total, a practice refund call, and a plan for next month" />
+  <img src="docs/showcase.jpg" alt="Red Pen on a phone: the front page, a flight booking with four charges circled, the lower total, the same trip on two sites, and what subscriptions cost" />
 </p>
 
 > Red Pen helps you ask the right questions about a bill. It isn't legal advice, and it never moves your money.
@@ -47,7 +47,7 @@ Getting the money back is worse. You have to find the mistake, know what to say,
 
 ## What Red Pen does
 
-One sample phone bill says **₹713.90**. It should say **₹633.66**. Red Pen finds the difference, shows you why, and gets it off the bill.
+A family of four books flights to Goa. The bill says **₹44,830.80**. It should say **₹37,590.00**. Red Pen finds the ₹7,240.80, shows you why, and gets it off the bill.
 
 | | |
 | --- | --- |
@@ -57,7 +57,7 @@ One sample phone bill says **₹713.90**. It should say **₹633.66**. Red Pen f
 | ⚖️ **Compare two apps** | Check the same order on two apps, and see which is cheaper once fees are in. |
 | ✉️ **Get it back** | Already paid? Send a ready message, or a voice note in your own voice, even in a language you don't speak. |
 | 📞 **Practise the call** | Phone Asha, a support agent who says no until you give her the amount and a good reason. |
-| 🔁 **Subscriptions** | Say, type or screenshot your apps. See what they cost in a year, cut some, and get a reminder two days before a renewal. |
+| 🔁 **Subscriptions** | Streaming, the gym, those AI apps. Say, type or screenshot them, see what they cost in a year, cut some, and get a reminder two days before a renewal. |
 | 🧭 **A plan for next month** | A Cowork agent reads what you've checked and picks the three things to do first. |
 | 📬 **Weekly email check** | Set up a Cowork agent that reads your order emails every Monday and checks each bill with Red Pen. |
 | 🎯 **Save it, split it** | Move what you saved to a goal, set a monthly limit, or split a bill to the cent with a QR code for each friend. |
@@ -69,13 +69,13 @@ One sample phone bill says **₹713.90**. It should say **₹633.66**. Red Pen f
 <table>
   <tr>
     <td align="center"><img src="docs/phone-home.jpg" width="230" alt="Front page" /><br/><sub><b>Home:</b> show me the bill</sub></td>
-    <td align="center"><img src="docs/phone-circled.jpg" width="230" alt="A phone bill with two charges circled in red" /><br/><sub><b>Check:</b> two charges circled</sub></td>
-    <td align="center"><img src="docs/phone-fixed.jpg" width="230" alt="The total drops from 713.90 to 633.66 rupees" /><br/><sub><b>Fix:</b> tick it off, pay less</sub></td>
+    <td align="center"><img src="docs/phone-circled.jpg" width="230" alt="A flight booking with four charges circled in red" /><br/><sub><b>Check:</b> four charges circled</sub></td>
+    <td align="center"><img src="docs/phone-fixed.jpg" width="230" alt="The total drops from 44,830.80 to 37,590 rupees" /><br/><sub><b>Fix:</b> tick it off, pay less</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/phone-message.jpg" width="230" alt="A message to send to support" /><br/><sub><b>Get it back:</b> the message, ready</sub></td>
     <td align="center"><img src="docs/phone-practice.jpg" width="230" alt="Practising a refund call" /><br/><sub><b>Practise:</b> call Asha first</sub></td>
-    <td align="center"><img src="docs/phone-compare.jpg" width="230" alt="Two carts side by side, one 42 rupees cheaper" /><br/><sub><b>Compare:</b> same order, two apps</sub></td>
+    <td align="center"><img src="docs/phone-compare.jpg" width="230" alt="The same trip on two sites, one 1,680 rupees cheaper" /><br/><sub><b>Compare:</b> same trip, two sites</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/phone-subs.jpg" width="230" alt="Subscriptions with their yearly cost" /><br/><sub><b>Subscriptions:</b> keep or cut</sub></td>
@@ -88,6 +88,7 @@ One sample phone bill says **₹713.90**. It should say **₹633.66**. Red Pen f
 
 | Bill | What hides in it | How it's checked |
 | --- | --- | --- |
+| Flight tickets | Insurance ticked for you, a convenience fee, seats charged twice | Dark pattern rules, and arithmetic |
 | Food delivery | A membership slipped into the cart, a wrong sum | Dark pattern rules, and arithmetic |
 | Phone bill | A paid extra you never agreed to | TRAI's consent rule |
 | Cab ride | A tip added before the ride | India's aggregator guidelines, clause 14.15 |
@@ -95,12 +96,12 @@ One sample phone bill says **₹713.90**. It should say **₹633.66**. Red Pen f
 | Restaurant | A service charge | CCPA guidelines, upheld in 2025 |
 | Supermarket | More than the printed price, a carry bag | The MRP, and a consumer court case |
 | Hotel, concert | Fees missing from the first price | FTC and CMA rules, and arithmetic |
-| App subscriptions | Forgotten apps that keep renewing | What they cost in a year |
+| Subscriptions | AI tools, streaming and gyms you forgot | What they cost in a year |
 
 ## Try it in 60 seconds
 
-1. Open **[red-pen-chi.vercel.app](https://red-pen-chi.vercel.app)** and pick **Phone bill** from the list. The pen circles two charges.
-2. Tick **It's fixed** on each one, and watch the total drop.
+1. Open **[red-pen-chi.vercel.app](https://red-pen-chi.vercel.app)** and pick **Flight tickets** from the list. The pen circles four charges.
+2. Tick each one off, and watch the total drop by ₹7,240.80.
 3. Tap **Already paid** to get the message for support, then **Practise first → Call Asha**.
 4. Open **My savings** and tap **Try it with sample bills** to see a Cowork agent plan your month.
 5. Type **"Switch to Tamil"** in the chat bar. The whole site changes language.
@@ -124,9 +125,9 @@ Every model call goes to Sarvam, and every product does real work.
 | **Content Studio** | Speaks your message in your own voice, and dubs their voice note into your language | [`voicenote`](routes/voicenote.js) [`dub`](routes/dub.js) |
 | **Cowork** (Managed Agents) | An agent on Sarvam 105B plans your month. The code makes it, puts it live and talks to it. Cowork can also call Red Pen as a tool | [`agents`](lib/agents.js) [`plan`](routes/plan.js) [`mcp`](routes/mcp.js) |
 
-**Checked for real, not just mocked:** [`npm run live`](scripts/live.js) calls these products with a real key and writes down what each one answered. Below, Cowork checks a phone bill with the Red Pen tool, and the planner agents that the code made are in the sidebar.
+**Checked for real, not just mocked:** [`npm run live`](scripts/live.js) calls these products with a real key and writes down what each one answered. Below, Cowork checks the flight booking with the Red Pen tool, and the planner agents that the code made are in the sidebar.
 
-![Sarvam Cowork using the Red Pen tool on a phone bill. It lists two wrong charges and the message to send](docs/cowork.jpg)
+![Sarvam Cowork using the Red Pen tool on a flight booking. It lists four charges worth 7,240.80 rupees](docs/cowork.jpg)
 
 **Indian languages:** Hindi, Bangla, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese, Urdu, Nepali, Konkani, Maithili, Sanskrit, Sindhi, Kashmiri, Dogri, Bodo, Manipuri and Santali. Bills can be read aloud, and Asha can be called, in the first ten.
 
@@ -175,7 +176,7 @@ Import the repository at [vercel.com/new](https://vercel.com/new), leave the bui
 ## Quality
 
 ```bash
-npm test                  # 91 tests
+npm test                  # 93 tests
 npm run live              # calls the Sarvam products for real
 ```
 
